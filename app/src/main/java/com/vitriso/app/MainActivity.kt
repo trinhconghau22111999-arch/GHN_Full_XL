@@ -1023,7 +1023,7 @@ class MainActivity : AppCompatActivity() {
         bottom.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeFullMapButton() }
         btnFullMap.post { placeFullMapButton() }
 
-        // Nút về vị trí hiện tại: góc trên bên trái, ngang hàng ô độ phóng
+        // Nút về vị trí hiện tại: góc trên bên phải; ô độ phóng ở góc trái
         btnViTri = Button(this)
         btnViTri.text = "📍 Vị trí"
         btnViTri.textSize = 13f
@@ -1035,9 +1035,9 @@ class MainActivity : AppCompatActivity() {
         btnViTri.setOnClickListener { veViTriHienTai() }
         root.addView(
             btnViTri,
-            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.START).also {
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.END).also {
                 it.topMargin = dp(90)
-                it.leftMargin = dp(10)
+                it.rightMargin = dp(10)
             }
         )
 
@@ -1052,9 +1052,9 @@ class MainActivity : AppCompatActivity() {
         btnZoom.setOnClickListener { askZoom() }
         root.addView(
             btnZoom,
-            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.END).also {
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.START).also {
                 it.topMargin = dp(90)
-                it.rightMargin = dp(10)
+                it.leftMargin = dp(10)
             }
         )
         map.addMapListener(object : MapListener {
