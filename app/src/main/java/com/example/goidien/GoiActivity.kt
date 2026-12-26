@@ -455,7 +455,7 @@ class GoiActivity : Activity() {
     private fun menuThem(so: String) {
         AlertDialog.Builder(this)
             .setItems(arrayOf("Nhắn tin cho số này", "Mở bàn phím và danh bạ")) { _, i ->
-                if (i == 0) nhanTin(so) else moBanPhim()
+                if (i == 0) nhanTin(so, tinNhanSan) else moBanPhim()
             }
             .show()
     }

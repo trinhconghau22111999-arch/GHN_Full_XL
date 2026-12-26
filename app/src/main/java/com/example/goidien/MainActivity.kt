@@ -213,7 +213,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
             addView(dongTuyChon(R.drawable.ic_them_goi, "Tạo liên hệ mới") { taoLienHe() })
             addView(dongTuyChon(R.drawable.ic_nguoi_them, "Thêm vào liên lạc hiện có") { themVaoLienHe() })
-            addView(dongTuyChon(R.drawable.ic_tin_nhan, "Gửi tin nhắn SMS") { nhanTin(edtSo.text.toString().trim()) })
+            addView(dongTuyChon(R.drawable.ic_tin_nhan, "Gửi tin nhắn SMS") { nhanTin(edtSo.text.toString().trim(), tinNhanSan) })
         }
         nutTimViTri = nut("📍 Tìm vị trí trong bản đồ") {}.apply { visibility = View.GONE }
         // Bấm một lần: mở bản đồ. Bấm nhanh hai lần: đánh dấu vào "Tất cả" của hôm nay

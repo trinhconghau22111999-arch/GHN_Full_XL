@@ -79,7 +79,7 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
             contentDescription = "Nhắn tin"
             background = null
             isFocusable = false // để bấm vào dòng vẫn gọi
-            setOnClickListener { ctx.nhanTin(l.so) }
+            setOnClickListener { ctx.nhanTin(l.so, ctx.tinNhanSan) }
         }
         return ctx.hang().apply {
             gravity = Gravity.CENTER_VERTICAL
