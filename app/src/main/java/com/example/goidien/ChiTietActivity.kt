@@ -47,8 +47,8 @@ class ChiTietActivity : Activity() {
         goc.removeAllViews()
         // Số đã lưu trong danh bạ: hiện tên ở trên số, và không hiện nút tạo liên hệ mới nữa
         val ten = timTenDanhBa(so).joinToString(" / ")
-        if (ten.isNotEmpty()) goc.addView(dong(ten, 22f, CHU))
-        goc.addView(dong(so, 26f, NEON).apply { setOnLongClickListener { chepSo(so); true } })
+        if (ten.isNotEmpty()) goc.addView(dong(ten, 30f, CHU))
+        goc.addView(dong(so, if (ten.isEmpty()) 30f else 21f, NEON).apply { setOnLongClickListener { chepSo(so); true } })
 
         if (ten.isEmpty()) the().addView(dong("Tạo liên hệ mới", 18f, CHU).apply {
             setOnClickListener { taoLienHe() }

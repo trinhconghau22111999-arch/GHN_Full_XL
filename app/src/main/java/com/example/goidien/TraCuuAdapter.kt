@@ -54,12 +54,12 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
         val giua = ctx.cot().apply {
             addView(TextView(ctx).apply {
                 text = l.ten
-                textSize = 20f
+                textSize = 23f
                 setTextColor(CHU)
             })
             addView(TextView(ctx).apply {
                 text = soTo
-                textSize = 16f
+                textSize = 17f
                 setTextColor(Color.GRAY)
             })
         }
