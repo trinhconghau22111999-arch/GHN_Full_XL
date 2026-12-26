@@ -100,6 +100,33 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rotationOverlay: RotationGestureOverlay
     private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private lateinit var btnDeliverNext: Button
+    private lateinit var btnMacDinh: Button
+    private val macDinhLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        hienNutMacDinh()
+        if (btnMacDinh.visibility == View.VISIBLE) {
+            // Bị hủy, hoặc máy không hiện hộp chọn: mời chọn bằng tay
+            TrackedBuilder(this)
+                .setTitle("Chưa đặt được mặc định")
+                .setMessage("Bạn có thể chọn tay: Ứng dụng mặc định > Ứng dụng điện thoại > Điện thoại.")
+                .setPositiveButton("Mở cài đặt") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                }
+                .setNegativeButton("Để sau", null)
+                .show()
+        }
+    }
+
+    private fun hienNutMacDinh() {
+        if (!::btnMacDinh.isInitialized) return
+        val rm = getSystemService(RoleManager::class.java)
+        val an = !rm.isRoleAvailable(RoleManager.ROLE_DIALER) || rm.isRoleHeld(RoleManager.ROLE_DIALER)
+        btnMacDinh.visibility = if (an) View.GONE else View.VISIBLE
+    }
+
+    private fun datMacDinh() {
+        val rm = getSystemService(RoleManager::class.java)
+        macDinhLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+    }
     private lateinit var btnCall: Button
     private var callDefaultBg: android.graphics.drawable.Drawable? = null
     private var callDefaultColor: android.content.res.ColorStateList? = null
@@ -505,6 +532,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         purgeOldTracking()
+        hienNutMacDinh()
         clearStaleCallNotifications()
         SyncService.ensure(applicationContext)
         map.onResume()
@@ -872,6 +900,14 @@ class MainActivity : AppCompatActivity() {
         rowMain.addView(btn("Tạo chuyến đi", 2f) { computeRoute() })
         rowMain.addView(btn("Tất cả", 1f) { showAll() })
         bottom.addView(rowMain)
+
+        // Dưới cùng: chỉ hiện khi app chưa là ứng dụng gọi mặc định
+        btnMacDinh = btn("📞 Đặt làm ứng dụng gọi mặc định", 1f) { datMacDinh() }
+        btnMacDinh.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        bottom.addView(btnMacDinh)
+        hienNutMacDinh()
 
 
 

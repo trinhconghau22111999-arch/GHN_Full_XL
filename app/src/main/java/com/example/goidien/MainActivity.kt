@@ -303,7 +303,12 @@ class MainActivity : Activity() {
         setContentView(trang)
         nhanSo(intent)
         // Chỉ hỏi khi mở app, không lặp lại lúc màn hình được dựng lại
-        if (savedInstanceState == null) xinLamMacDinh()
+        if (savedInstanceState == null) {
+            val rm = getSystemService(RoleManager::class.java)
+            val chuaMacDinh = rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)
+            // Chưa là app gọi mặc định mà mở từ biểu tượng: vào thẳng bản đồ, nút đặt mặc định nằm ở đó
+            if (chuaMacDinh && intent.action == Intent.ACTION_MAIN) moTroLyGhn() else xinLamMacDinh()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
