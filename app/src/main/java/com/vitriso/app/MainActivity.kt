@@ -98,14 +98,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var db: Db
     private lateinit var map: MapView
     private lateinit var rotationOverlay: RotationGestureOverlay
-    private lateinit var btnSaveMap: Button
     private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val dlTicker = object : Runnable {
-        override fun run() {
-            updateSaveMapButton()
-            if (TileDownloader.running) uiHandler.postDelayed(this, 1000)
-        }
-    }
     private lateinit var btnDeliverNext: Button
     private lateinit var btnCall: Button
     private var callDefaultBg: android.graphics.drawable.Drawable? = null
@@ -431,17 +424,17 @@ class MainActivity : AppCompatActivity() {
             saveDlgName = savedInstanceState.getString("saveDlgName") ?: ""
         }
         val cfg = Configuration.getInstance()
-        cfg.userAgentValue = packageName // giống bản #42 (chạy bản đồ bình thường)
-        // Bản đồ offline lưu ở filesDir (không bị Android tự dọn khi đầy bộ nhớ / không mất khi "Xóa bộ nhớ đệm")
+        // Tên nhận diện riêng theo quy định của OSM (tên com.example.* dễ bị chặn)
+        cfg.userAgentValue = "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_full)"
+        // Cache bản đồ đã xem lưu ở filesDir (không bị Android tự dọn khi đầy bộ nhớ / không mất khi "Xóa bộ nhớ đệm")
         val base = File(filesDir, "osmdroid")
-        migrateOfflineMapCache(File(cacheDir, "osmdroid"), base)
+        migrateTileCache(File(cacheDir, "osmdroid"), base)
         cfg.osmdroidBasePath = base
         cfg.osmdroidTileCache = File(base, "tiles")
         // Cache ảnh bản đồ lớn; máy chủ OSM chỉ cho tối đa 2 kết nối tải ô song song,
         // vượt quá sẽ bị chặn (HTTP 429/403) -> bản đồ chỉ còn nền lưới xám
         cfg.tileFileSystemCacheMaxBytes = 3000L * 1024 * 1024
         cfg.tileFileSystemCacheTrimBytes = 2700L * 1024 * 1024
-        cfg.expirationOverrideDuration = OFFLINE_TILE_TTL_MS // ô ảnh đã lưu dùng ~10 năm (gần như vĩnh viễn)
         cfg.tileDownloadThreads = 2
         cfg.tileFileSystemThreads = 8
 
@@ -463,8 +456,6 @@ class MainActivity : AppCompatActivity() {
         // Đang dở trang "số chưa lưu" thì mở lại
         if (saveDlgPhone == null) unsavedPhone?.let { if (trackPhone == null) showUnsavedPage(it) }
         diagnoseOsm()
-        updateSaveMapButton()
-        resumeOfflineJob()
         refreshMap()
         // Mở lại app (vd. sau khi bấm gọi app tự tắt): điền lại số vừa tìm trong ngày vào ô số ở trên cùng.
         // Nếu có số từ app khác chuyển sang thì handleIntent bên dưới sẽ thay bằng số đó.
@@ -487,12 +478,6 @@ class MainActivity : AppCompatActivity() {
                 centered = true
                 refreshMap()
                 updateInfo()
-                // Lần đầu mở app: hỏi tải sẵn bản đồ quanh vị trí hiện tại
-                val sp = getSharedPreferences("offline_map", MODE_PRIVATE)
-                if (!sp.getBoolean("asked", false)) {
-                    sp.edit().putBoolean("asked", true).apply()
-                    saveMapOffline(GeoPoint(loc.latitude, loc.longitude), firstRun = true)
-                }
             }
         }
     }
@@ -537,7 +522,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        uiHandler.removeCallbacks(dlTicker)
         sync.onChanged = null
         io.shutdown()
         super.onDestroy()
@@ -632,105 +616,27 @@ class MainActivity : AppCompatActivity() {
     /** Chỉ dùng 1 nguồn: bản đồ OSM chuẩn. */
     private val osmSource: OnlineTileSourceBase = TileSourceFactory.MAPNIK as OnlineTileSourceBase
 
-    private val OFFLINE_TILE_TTL_MS = 3650L * 24 * 3600 * 1000
-
-    /** Chuyển cache bản đồ cũ (cacheDir) sang filesDir một lần, rồi gia hạn mọi ô đã lưu ~10 năm. */
-    private fun migrateOfflineMapCache(old: File, new: File) {
+    /** Chuyển cache cũ (cacheDir) sang filesDir, và một lần đánh dấu mọi ô đã lưu là hết hạn để tải lại ô mới. */
+    private fun migrateTileCache(old: File, new: File) {
         try {
             if (old.exists() && !new.exists()) {
                 new.parentFile?.mkdirs()
                 if (!old.renameTo(new)) old.copyRecursively(new, overwrite = false).also { old.deleteRecursively() }
             }
             val sp = getSharedPreferences("offline_map", MODE_PRIVATE)
-            val db = File(new, "cache.db")
-            if (!sp.getBoolean("ttl10y", false) && db.exists()) {
+            if (sp.getBoolean("lamMoiO", false)) return
+            // Bỏ việc tải dở của bản cũ
+            sp.edit().remove("job").remove("done").apply()
+            val f = File(new, "tiles/cache.db").takeIf { it.exists() } ?: File(new, "cache.db")
+            if (f.exists()) {
+                // Ô ảnh vẫn hiện được khi mất mạng; có mạng thì tải lại (thay ảnh "Access blocked" đã lưu)
                 val d = android.database.sqlite.SQLiteDatabase.openDatabase(
-                    db.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)
-                try {
-                    d.execSQL("UPDATE tiles SET expires = ?", arrayOf<Any>(System.currentTimeMillis() + OFFLINE_TILE_TTL_MS))
-                } finally { d.close() }
-                sp.edit().putBoolean("ttl10y", true).apply()
+                    f.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)
+                try { d.execSQL("UPDATE tiles SET expires = 0") } finally { d.close() }
             }
+            sp.edit().putBoolean("lamMoiO", true).apply()
         } catch (_: Exception) {
         }
-    }
-
-    private val zMinOff = 12
-    private val zMaxOff = 16
-
-    private fun updateSaveMapButton() {
-        if (!::btnSaveMap.isInitialized) return
-        btnSaveMap.text = if (TileDownloader.running) {
-            val t = TileDownloader.total.coerceAtLeast(1)
-            "💾 Đang tải bản đồ ${TileDownloader.done * 100 / t}% (${TileDownloader.done}/${TileDownloader.total})"
-        } else "💾 Lưu bản đồ khu vực này vào máy"
-        // Đã tải xong rồi thì ẩn nút; muốn tải thêm khu vực khác thì vào Cài đặt
-        val doneOnce = getSharedPreferences("offline_map", MODE_PRIVATE).getBoolean("done", false)
-        btnSaveMap.visibility = if (TileDownloader.running || !doneOnce) View.VISIBLE else View.GONE
-    }
-
-    private fun startOfflineJob(lat: Double, lon: Double, rKm: Int, zMax: Int = zMaxOff) {
-        val sp = getSharedPreferences("offline_map", MODE_PRIVATE)
-        sp.edit().putString("job", "$lat,$lon,$rKm,$zMax").apply()
-        val ua = Configuration.getInstance().userAgentValue
-        TileDownloader.start(lat, lon, rKm, zMinOff, zMax, osmSource, ua) { completed ->
-            // xong thì xóa việc dở; người dùng dừng cũng xóa; app bị tắt giữa chừng thì còn lại để tải tiếp
-            if (completed || !TileDownloader.running) sp.edit().remove("job").apply()
-            runOnUiThread {
-                if (completed) sp.edit().putBoolean("done", true).apply()
-                updateSaveMapButton()
-                if (completed) toast("Đã tải xong bản đồ khu vực")
-            }
-        }
-        uiHandler.removeCallbacks(dlTicker)
-        uiHandler.post(dlTicker)
-    }
-
-    /** Mở app lại mà lần tải trước chưa xong thì tự tải tiếp (ô đã có sẽ được bỏ qua). */
-    private fun resumeOfflineJob() {
-        if (TileDownloader.running) { uiHandler.post(dlTicker); return }
-        val job = getSharedPreferences("offline_map", MODE_PRIVATE).getString("job", null) ?: return
-        val p = job.split(",")
-        if (p.size !in 3..4) return
-        val lat = p[0].toDoubleOrNull() ?: return
-        val lon = p[1].toDoubleOrNull() ?: return
-        val r = p[2].toIntOrNull() ?: return
-        val zMax = p.getOrNull(3)?.toIntOrNull() ?: zMaxOff
-        toast("Tiếp tục tải bản đồ đang dở")
-        startOfflineJob(lat, lon, r, zMax)
-    }
-
-    /** Tải sẵn ô bản đồ quanh tâm màn hình vào máy để dùng khi mạng yếu / không có mạng. */
-    private fun saveMapOffline(at: GeoPoint? = null, firstRun: Boolean = false) {
-        if (TileDownloader.running) {
-            val t = TileDownloader.total.coerceAtLeast(1)
-            TrackedBuilder(this)
-                .setTitle("Đang tải bản đồ ${TileDownloader.done * 100 / t}%")
-                .setMessage("${TileDownloader.done}/${TileDownloader.total} ô. ${TileDownloader.status}\n" +
-                    "App tải chậm, đúng giới hạn của OSM, tự chờ khi bị giới hạn và tải tiếp cho tới khi xong.")
-                .setPositiveButton("Đóng", null)
-                .setNegativeButton("Dừng tải") { _, _ -> TileDownloader.stop() }
-                .show()
-            return
-        }
-        val c = map.mapCenter
-        val center = at ?: GeoPoint(c.latitude, c.longitude)
-        // (bán kính km, zoom tối đa): 4 mức thường (nét tới ~6x) + 2 mức "chi tiết cao" zoom 18 (nét tới 25x)
-        val opts = listOf(3 to zMaxOff, 5 to zMaxOff, 10 to zMaxOff, 20 to zMaxOff, 3 to 18, 5 to 18, 10 to 18, 20 to 18)
-        val labels = opts.map { (r, zm) ->
-            val n = TileDownloader.count(center.latitude, center.longitude, r, zMinOff, zm)
-            val mins = n * 0.3 / 60
-            val head = if (zm > zMaxOff) "Chi tiết cao (nét tới 25x): $r km" else "Bán kính $r km"
-            "$head  (~$n ô ảnh, khoảng ${n * 15 / 1024 + 1} MB, ~${mins.toInt() + 1} phút)"
-        }.toTypedArray()
-        TrackedBuilder(this)
-            .setTitle(if (firstRun) "Tải bản đồ quanh vị trí của bạn về máy?" else "Lưu bản đồ quanh giữa màn hình")
-            .setItems(labels) { _, i ->
-                toast("Đang tải chậm theo giới hạn OSM, cứ để app chạy, tắt app thì lần sau mở sẽ tự tải tiếp")
-                startOfflineJob(center.latitude, center.longitude, opts[i].first, opts[i].second)
-            }
-            .setNegativeButton(if (firstRun) "Để sau" else "Hủy", null)
-            .show()
     }
 
     /** Chẩn đoán: thử tải 1 ô OSM và báo mã lỗi nếu không được (chỉ hiện khi lỗi). */
@@ -967,11 +873,6 @@ class MainActivity : AppCompatActivity() {
         rowMain.addView(btn("Tất cả", 1f) { showAll() })
         bottom.addView(rowMain)
 
-        btnSaveMap = btn("💾 Lưu bản đồ khu vực này vào máy", 1f) { saveMapOffline() }
-        btnSaveMap.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        bottom.addView(btnSaveMap)
 
 
         root.addView(
@@ -2073,17 +1974,6 @@ class MainActivity : AppCompatActivity() {
         // Ẩn mục Đồng bộ khỏi Cài đặt (đồng bộ nền vẫn tự chạy); muốn hiện lại thì đổi GONE thành VISIBLE
         syncRow.visibility = View.GONE
         box.addView(syncRow)
-
-        // Nút tải bản đồ đã ẩn sau khi tải xong: muốn tải thêm khu vực khác thì bấm ở đây
-        if (btnSaveMap.visibility != View.VISIBLE) {
-            val dl = TextView(this)
-            dl.text = "💾 Tải thêm bản đồ khu vực quanh giữa màn hình"
-            dl.textSize = 16f
-            dl.setPadding(0, dp(14), 0, dp(6))
-            dl.setOnClickListener { dlg?.dismiss(); saveMapOffline() }
-            box.addView(dl)
-        }
-
 
         // Chỉ hiện khi hôm nay đang có chuyến đi
         if (db.todayPlaces(today()).isNotEmpty()) {
