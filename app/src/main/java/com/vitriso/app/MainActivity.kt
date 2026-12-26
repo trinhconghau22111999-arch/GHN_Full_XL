@@ -751,6 +751,16 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    /** Về trang bàn phím gọi điện; bản đồ trượt ra bên trái. */
+    private fun veBanPhim() {
+        startActivity(
+            Intent(this, com.example.goidien.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        @Suppress("DEPRECATION")
+        overridePendingTransition(com.example.goidien.R.anim.vao_tu_phai, com.example.goidien.R.anim.ra_ben_trai)
+    }
+
     private fun topBtnLp() =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply {
             marginStart = dp(2)
@@ -960,6 +970,7 @@ class MainActivity : AppCompatActivity() {
         rowMain.addView(btnDirections)
         rowMain.addView(btn("Tạo chuyến đi", 2f) { computeRoute() })
         rowMain.addView(btn("Tất cả", 1f) { showAll() })
+        rowMain.addView(btn("Bàn phím", 1f) { veBanPhim() })
         bottom.addView(rowMain)
 
         // Dưới cùng: chỉ hiện khi app chưa là ứng dụng gọi mặc định
