@@ -1938,20 +1938,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Cài đặt (bánh răng): cập nhật app + thanh gạt hiện/ẩn các nút mã đơn ở trang chính. */
+    /** Cài đặt (bánh răng). */
     private fun showSettings() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(20), dp(8), dp(20), dp(8))
         var dlg: AlertDialog? = null
-        val upd = TextView(this)
-        upd.text = "⬆ Cập nhật ứng dụng"
-        upd.textSize = 16f
-        upd.setTextColor(Color.RED)
-        upd.setPadding(0, dp(12), 0, dp(12))
-        upd.setOnClickListener { dlg?.dismiss(); checkUpdate() }
-        box.addView(upd)
-
         val share = TextView(this)
         share.text = "📤 Chia sẻ dữ liệu (vị trí + số điện thoại + hình ảnh)"
         share.textSize = 16f
