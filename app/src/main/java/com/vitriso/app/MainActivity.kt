@@ -970,7 +970,17 @@ class MainActivity : AppCompatActivity() {
         rowMain.addView(btnDirections)
         rowMain.addView(btn("Tạo chuyến đi", 2f) { computeRoute() })
         rowMain.addView(btn("Tất cả", 1f) { showAll() })
-        rowMain.addView(btn("Bàn phím", 1f) { veBanPhim() })
+        rowMain.addView(btn("Bàn phím", 1f) { veBanPhim() }.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(46, 160, 67))
+            setTextColor(Color.WHITE)
+        })
+        // 4 nút chung một hàng: mỗi nhãn một dòng, chữ tự thu nhỏ khi thiếu chỗ, các nút thẳng nhau
+        rowMain.isBaselineAligned = false
+        for (i in 0 until rowMain.childCount) (rowMain.getChildAt(i) as? Button)?.let {
+            it.maxLines = 1
+            it.setPadding(dp(4), it.paddingTop, dp(4), it.paddingBottom)
+            it.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         bottom.addView(rowMain)
 
         // Dưới cùng: chỉ hiện khi app chưa là ứng dụng gọi mặc định
