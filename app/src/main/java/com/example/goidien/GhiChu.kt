@@ -88,8 +88,8 @@ class GhiChuActivity : Activity() {
         nutLuu = nut("Lưu", NEON) { luu() }
         val goc = cot().apply {
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            // Dấu × góc trên bên phải: xoá bản ghi (có hỏi lại)
-            nutXoa = chu("✕", 22f).apply {
+            // Chữ "Xoá" góc trên bên phải: xoá bản ghi (có hỏi lại)
+            nutXoa = chu("Xoá", 17f).apply {
                 setTextColor(DO)
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, 0)
@@ -99,11 +99,11 @@ class GhiChuActivity : Activity() {
             addView(android.widget.FrameLayout(this@GhiChuActivity).apply {
                 addView(chu("Ghi chú • $so", 16f).apply { setTextColor(NEON) },
                     android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
-                        leftMargin = dp(40)
-                        rightMargin = dp(40)
+                        leftMargin = dp(36)
+                        rightMargin = dp(48)
                     })
-                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
-            }, -1, -2)
+                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(52), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
+            }, LinearLayout.LayoutParams(-1, -2).apply { rightMargin = -dp(10) }) // chữ Xoá sát mép phải
             addView(khung, -1, -2)
             addView(nutLuu, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
