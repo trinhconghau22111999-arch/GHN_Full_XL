@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val LUU_VI_TRI = "luu_vi_tri"
         const val XEM_VI_TRI = "xem_vi_tri"
+        const val DIEN_SO = "dien_so"
     }
 
 
@@ -603,6 +604,11 @@ class MainActivity : AppCompatActivity() {
         i.getStringExtra(XEM_VI_TRI)?.let { so ->
             i.removeExtra(XEM_VI_TRI)
             xemViTriDaLuu(so)
+            return
+        }
+        i.getStringExtra(DIEN_SO)?.let { so ->
+            i.removeExtra(DIEN_SO)
+            etPhone.setText(so) // chỉ điền, người dùng tự bấm Tìm
             return
         }
         var text: String? = null

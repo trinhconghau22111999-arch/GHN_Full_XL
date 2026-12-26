@@ -70,7 +70,11 @@ class MainActivity : Activity() {
 
     private fun moTroLyGhn() {
         if (!batBanDo) return // đã tắt bản đồ trong Cài đặt
-        startActivity(Intent(this, TroLyGhnActivity::class.java))
+        val y = Intent(this, TroLyGhnActivity::class.java)
+        // Đang nhập dở dãy số thì mang sang ô số của trang bản đồ
+        val so = if (::edtSo.isInitialized) edtSo.text.toString().trim() else ""
+        if (so.isNotEmpty()) y.putExtra(TroLyGhnActivity.DIEN_SO, so)
+        startActivity(y)
         overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
     }
 
