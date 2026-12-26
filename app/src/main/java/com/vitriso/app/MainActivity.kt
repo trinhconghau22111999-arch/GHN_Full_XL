@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rowPlace: LinearLayout
     private lateinit var infoRow: LinearLayout
     private lateinit var btnZoom: Button
+    private lateinit var btnViTri: Button
     private lateinit var btnFullMap: Button
     /** Bản đồ đang full màn hình (ẩn thanh tìm số và bảng thông tin). */
     private var fullMap = false
@@ -941,6 +942,24 @@ class MainActivity : AppCompatActivity() {
         bottom.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeFullMapButton() }
         btnFullMap.post { placeFullMapButton() }
 
+        // Nút về vị trí hiện tại: góc trên bên trái, ngang hàng ô độ phóng
+        btnViTri = Button(this)
+        btnViTri.text = "📍 Vị trí"
+        btnViTri.textSize = 13f
+        btnViTri.isAllCaps = false
+        btnViTri.setPadding(0, 0, 0, 0)
+        btnViTri.minWidth = 0
+        btnViTri.minHeight = 0
+        btnViTri.elevation = dp(6).toFloat()
+        btnViTri.setOnClickListener { veViTriHienTai() }
+        root.addView(
+            btnViTri,
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.START).also {
+                it.topMargin = dp(90)
+                it.leftMargin = dp(10)
+            }
+        )
+
         // Ô hiện độ phóng (vd 2,5x). Bấm vào để nhập hoặc chọn mức phóng cố định.
         btnZoom = Button(this)
         btnZoom.textSize = 18f
@@ -1222,6 +1241,22 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ vị trí
 
+    /** Đưa bản đồ về chỗ đang đứng: nhảy ngay tới điểm đã có, rồi chỉnh lại khi GPS trả điểm mới. */
+    private fun veViTriHienTai() {
+        fun toi(l: Location) {
+            if (map.zoomLevelDouble < 17.0) map.controller.setZoom(17.0)
+            map.controller.animateTo(GeoPoint(l.latitude, l.longitude))
+            refreshMap()
+        }
+        val san = curLoc
+        if (san != null) toi(san) else toast("Đang lấy vị trí…")
+        getLocation { l ->
+            if (l == null) toast("Chưa lấy được vị trí. Hãy bật Vị trí (GPS) rồi bấm lại.")
+            else if (san == null || san.distanceTo(l) > 10f) toi(l)
+        }
+        if (hasPerm()) watch.start()
+    }
+
     private fun hasPerm() = ContextCompat.checkSelfPermission(
         this, Manifest.permission.ACCESS_FINE_LOCATION
     ) == PackageManager.PERMISSION_GRANTED
@@ -1379,6 +1414,7 @@ class MainActivity : AppCompatActivity() {
         btnUnsavedClose.visibility = View.VISIBLE
         topPanel.visibility = View.GONE
         btnZoom.visibility = View.GONE
+        btnViTri.visibility = View.GONE
         infoRow.visibility = View.GONE
         unsavedPage.visibility = View.VISIBLE
     }
@@ -1397,6 +1433,7 @@ class MainActivity : AppCompatActivity() {
         tvUnsavedName.visibility = if (savedName != null) View.VISIBLE else View.GONE
         topPanel.visibility = View.GONE
         btnZoom.visibility = View.GONE
+        btnViTri.visibility = View.GONE
         infoRow.visibility = View.GONE
         unsavedPage.visibility = View.VISIBLE
         refreshCallButtons()
@@ -1446,6 +1483,7 @@ class MainActivity : AppCompatActivity() {
         unsavedPage.visibility = View.GONE
         topPanel.visibility = View.VISIBLE
         btnZoom.visibility = View.VISIBLE
+        btnViTri.visibility = View.VISIBLE
         infoRow.visibility = View.VISIBLE
     }
 
