@@ -86,6 +86,17 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
             setPadding(ctx.dp(4), ctx.dp(10), 0, ctx.dp(10))
             addView(chuCai, LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42)))
             addView(giua, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = ctx.dp(14) })
+            if (ctx.batGhiChu && ctx.coGhiChu(l.so)) {
+                val but = ImageButton(ctx).apply {
+                    setImageResource(R.drawable.ic_but)
+                    setColorFilter(Color.rgb(255, 179, 0))
+                    contentDescription = "Mở bản ghi"
+                    background = null
+                    isFocusable = false
+                    setOnClickListener { ctx.moGhiChu(l.so) }
+                }
+                addView(but, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
+            }
             addView(tinNhan, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
             addView(thongTin, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)))
         }

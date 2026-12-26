@@ -59,9 +59,9 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             // Có tên: tên to ở trên, số nhỏ ở dưới. Chưa lưu: số to bằng cỡ tên
             if (ten.isNotEmpty()) {
                 addView(dong(ten, 23f))
-                addView(dong(c.so, 17f))
+                addView(kemBut(dong(c.so, 17f), c.so))
             } else {
-                addView(dong(c.so.ifEmpty { "Số ẩn" }, 23f))
+                addView(kemBut(dong(c.so.ifEmpty { "Số ẩn" }, 23f), c.so))
             }
             addView(dong2, LinearLayout.LayoutParams(-1, -2))
         }
@@ -75,6 +75,19 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
                     ctx.startActivity(Intent(ctx, ChiTietActivity::class.java).putExtra("so", c.so))
                 })
             }
+        }
+    }
+
+    /** Dòng số kèm cây bút bên phải để ghi âm hoặc mở bản ghi chú. */
+    private fun kemBut(chuSo: TextView, so: String): View {
+        if (!ctx.batGhiChu || khoaGhiChu(so).isEmpty()) return chuSo
+        return ctx.hang().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(chuSo)
+            val but = icon(R.drawable.ic_but, "Ghi chú ghi âm") { ctx.moGhiChu(so) }
+            but.setPadding(ctx.dp(10), ctx.dp(4), ctx.dp(10), ctx.dp(4))
+            if (ctx.coGhiChu(so)) but.setColorFilter(android.graphics.Color.rgb(255, 179, 0)) // đã có bản ghi
+            addView(but, LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(32)).apply { leftMargin = ctx.dp(16) })
         }
     }
 

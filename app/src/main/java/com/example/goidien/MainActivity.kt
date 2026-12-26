@@ -89,6 +89,7 @@ class MainActivity : Activity() {
     private lateinit var dongSo: FrameLayout // hàng số và nút x, chỉ hiện khi có gì để xoá
     private lateinit var nutLuuViTri: android.widget.Button // dấu "+": số chưa lưu vị trí
     private lateinit var nutTimViTri: android.widget.Button // số đã lưu vị trí
+    private lateinit var dongMoBanGhi: View // số chưa lưu danh bạ nhưng đã có ghi âm
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -214,6 +215,8 @@ class MainActivity : Activity() {
             addView(dongTuyChon(R.drawable.ic_them_goi, "Tạo liên hệ mới") { taoLienHe() })
             addView(dongTuyChon(R.drawable.ic_nguoi_them, "Thêm vào liên lạc hiện có") { themVaoLienHe() })
             addView(dongTuyChon(R.drawable.ic_tin_nhan, "Gửi tin nhắn SMS") { nhanTin(edtSo.text.toString().trim(), tinNhanSan) })
+            dongMoBanGhi = dongTuyChon(R.drawable.ic_but, "Mở bản ghi") { moGhiChu(edtSo.text.toString().trim()) }
+            addView(dongMoBanGhi)
         }
         nutTimViTri = nut("📍 Tìm vị trí trong bản đồ") {}.apply { visibility = View.GONE }
         // Bấm một lần: mở bản đồ. Bấm nhanh hai lần: đánh dấu vào "Tất cả" của hôm nay
@@ -502,6 +505,7 @@ class MainActivity : Activity() {
         val chuaLuu = soViTri != null &&
             com.vitriso.app.SyncHub.db(applicationContext).getPlace(soViTri) == null
         nutLuuViTri.visibility = if (chuaLuu) View.VISIBLE else View.GONE
+        dongMoBanGhi.visibility = if (batGhiChu && coGhiChu(so)) View.VISIBLE else View.GONE
         nutTimViTri.visibility = if (soViTri != null && !chuaLuu) View.VISIBLE else View.GONE
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE

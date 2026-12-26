@@ -117,6 +117,10 @@ class CaiDatActivity : Activity() {
             batBanDo = !batBanDo
             recreate()
         }, khoang())
+        goc.addView(nut(if (batGhiChu) "Ghi chú ghi âm: Bật" else "Ghi chú ghi âm: Tắt") {
+            batGhiChu = !batGhiChu
+            recreate()
+        }, khoang())
         // Dưới cùng: tin nhắn soạn sẵn
         goc.addView(chu("Tin nhắn soạn sẵn", 20f).apply { kieuTieuDe() }, khoang())
         val oTin = EditText(this).apply {
