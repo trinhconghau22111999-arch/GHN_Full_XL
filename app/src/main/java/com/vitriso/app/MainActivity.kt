@@ -118,7 +118,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvPhone: TextView
     private lateinit var btnDirections: Button
     private lateinit var btnUpdate: Button
-    private lateinit var btnTrackScan: Button
     private lateinit var btnTrackList: Button
     // Trạng thái một lượt quét mã: lần 1 -> chụp ảnh cục hàng -> lần 2 để xác nhận
     private var trackPhone: String? = null
@@ -128,7 +127,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etPhone: EditText
     private lateinit var tvInfo: TextView
     private lateinit var rowPlace: LinearLayout
-    private lateinit var rowOrder: LinearLayout
     private lateinit var infoRow: LinearLayout
     private lateinit var btnZoom: Button
     private lateinit var btnFullMap: Button
@@ -956,33 +954,9 @@ class MainActivity : AppCompatActivity() {
         rowPlace.addView(btnCall)
         bottom.addView(rowPlace)
 
-        // Hàng mã đơn (hiện/ẩn bằng thanh gạt trong Cài đặt): Quét mã | Mã (n) | Tìm bằng mã
-        rowOrder = LinearLayout(this)
-        rowOrder.orientation = LinearLayout.HORIZONTAL
-        btnTrackScan = btn("📦 Quét mã đơn", 1f) {
-            if (selected == null) toast(needPlaceMsg) else startTracking()
-        }
-        btnTrackList = btn("📋 Mã (0)", 1f) {
-            if (selected == null) toast(needPlaceMsg) else showTrackingList()
-        }
-        rowOrder.addView(btnTrackScan)
-        rowOrder.addView(btnTrackList)
-        rowOrder.addView(btn("▦ Tìm bằng mã", 1f) { launchFindScan() })
-        bottom.addView(rowOrder)
-        applyOrderFeatures()
 
         // Hàng hai: Quét mã | Đã giao
 
-        // Nút Đã giao nằm ngoài: hiện mỗi khi đã tạo xong chuyến đi (giao điểm đang chọn, không thì điểm kế tiếp)
-        btnDeliverNext = btn("✔ Đã giao", 1f) { deliverNext() }
-        btnDeliverNext.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        btnDeliverNext.isAllCaps = false
-        btnDeliverNext.maxLines = 1
-        btnDeliverNext.ellipsize = android.text.TextUtils.TruncateAt.END
-        btnDeliverNext.visibility = View.GONE
-        bottom.addView(btnDeliverNext)
 
         // Hàng cuối: Chỉ đường | Tạo chuyến đi | Tất cả | Bàn phím
         val rowMain = LinearLayout(this)
@@ -1913,12 +1887,8 @@ class MainActivity : AppCompatActivity() {
         handleText(phones[0])
     }
 
-    /** Nút Đã giao đi theo thanh gạt "Chức năng mã đơn" trong Cài đặt. */
-    private fun deliverFeaturesOn(): Boolean = orderFeaturesOn()
 
 
-    private fun orderFeaturesOn(): Boolean =
-        getSharedPreferences("settings", MODE_PRIVATE).getBoolean("order_features", false)
 
     // ---- chia sẻ / nhập dữ liệu (vị trí + số điện thoại + hình ảnh)
 
@@ -2080,22 +2050,6 @@ class MainActivity : AppCompatActivity() {
         upd.setPadding(0, dp(12), 0, dp(12))
         upd.setOnClickListener { dlg?.dismiss(); checkUpdate() }
         box.addView(upd)
-        val sw = android.widget.Switch(this)
-        sw.text = "Chức năng mã đơn"
-        sw.textSize = 16f
-        sw.isChecked = orderFeaturesOn()
-        sw.setPadding(0, dp(8), 0, 0)
-        sw.setOnCheckedChangeListener { _, checked ->
-            getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("order_features", checked).apply()
-            applyOrderFeatures()
-        }
-        box.addView(sw)
-        val cap = TextView(this)
-        cap.text = "Liên kết mã đơn và hình ảnh đơn hàng vào địa điểm (trong ngày): bật để hiện các nút Quét mã, Danh sách mã, Tìm bằng mã ở trang chính; tắt để ẩn."
-        cap.textSize = 11f
-        cap.setTextColor(Color.GRAY)
-        cap.setPadding(0, 0, 0, dp(2))
-        box.addView(cap)
 
         val share = TextView(this)
         share.text = "📤 Chia sẻ dữ liệu (vị trí + số điện thoại + hình ảnh)"
@@ -2178,10 +2132,6 @@ class MainActivity : AppCompatActivity() {
 
     private val needPlaceMsg = "Hãy chọn một địa điểm trước (nhập số hoặc bấm trên bản đồ)"
 
-    /** Hiện/ẩn hàng nút mã đơn ở trang chính theo thanh gạt trong Cài đặt. */
-    private fun applyOrderFeatures() {
-        rowOrder.visibility = if (orderFeaturesOn()) View.VISIBLE else View.GONE
-    }
 
     private fun startTracking() {
         cancelCaptureIfOpen()
@@ -2256,7 +2206,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateTrackButton() {
         val p = selected ?: return
-        btnTrackList.text = "📋 Mã (${db.trackingOf(p.phone).size})"
+        if (::btnTrackList.isInitialized) btnTrackList.text = "📋 Mã (${db.trackingOf(p.phone).size})"
     }
 
     private fun showTrackingList() {
