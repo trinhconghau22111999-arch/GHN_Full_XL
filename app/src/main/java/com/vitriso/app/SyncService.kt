@@ -88,7 +88,7 @@ class SyncService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val n: Notification = NotificationCompat.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_tro_ly)
             .setContentTitle("Đang đồng bộ vị trí giữa các app")
             .setContentText("Chạy nền, không cần mở app")
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
