@@ -1,6 +1,10 @@
 package com.example.goidien
 
 import android.Manifest
+import com.vitriso.app.MainActivity as TroLyGhnActivity
+import kotlin.math.abs
+import android.view.MotionEvent
+import android.view.GestureDetector
 import android.app.Activity
 import android.app.AlertDialog
 import android.provider.Settings
@@ -40,6 +44,33 @@ import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 
 class MainActivity : Activity() {
+
+    // Vuốt ngón tay từ trái sang phải để mở Trợ lý GHN (nằm bên trái trang Gần đây)
+    private val nhanVuot by lazy {
+        GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                val nguong = 100 * resources.displayMetrics.density
+                if (dx > nguong && abs(dx) > abs(dy) * 2 && vx > 0) {
+                    moTroLyGhn()
+                    return true
+                }
+                return false
+            }
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        nhanVuot.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun moTroLyGhn() {
+        startActivity(Intent(this, TroLyGhnActivity::class.java))
+        overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
+    }
 
     private companion object {
         const val MOI_LAN = 100
