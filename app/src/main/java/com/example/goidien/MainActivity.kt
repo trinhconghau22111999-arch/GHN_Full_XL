@@ -470,7 +470,7 @@ class MainActivity : Activity() {
         val coKhop = kq.isNotEmpty()
         tieuDeTraCuu.visibility = if (coKhop) View.VISIBLE else View.INVISIBLE
         dsTraCuu.visibility = if (coKhop) View.VISIBLE else View.GONE
-        vungKhongCo.visibility = if (dangNhap && !coKhop) View.VISIBLE else View.GONE
+        vungKhongCo.visibility = if (dangNhap && !coKhop && danhBa.daTai) View.VISIBLE else View.GONE
     }
 
     /** Một dòng thao tác (tạo/thêm liên hệ, nhắn tin) khi số đang gõ chưa có trong danh bạ. */

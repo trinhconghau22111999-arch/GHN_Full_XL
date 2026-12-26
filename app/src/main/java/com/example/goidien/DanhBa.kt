@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import kotlin.concurrent.thread
+import java.io.File
+import java.util.concurrent.Executors
 import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.text.Editable
@@ -49,7 +50,7 @@ fun Context.timTenDanhBa(so: String): List<String> {
 class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
 
     private class Muc(val ten: String, val so: String) {
-        val tenTim = boDau(ten)
+        val tenTim by lazy { boDau(ten) }
         val soTim = chuanSo(so)
         // Số viết liền để nhìn thấy ngay đoạn đang tìm
         val soLien = so.filter { it.isDigit() || it in "+*#" }.replaceFirst("+84", "0")
@@ -112,6 +113,12 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         })
     }
 
+    /** Đã có danh sách để dò (hoặc không được đọc danh bạ). */
+    var daTai = false
+        private set
+
+    private val chinh = Handler(Looper.getMainLooper())
+
     /** Gọi mỗi khi danh bạ đọc xong. */
     var khiTaiXong: () -> Unit = {}
 
@@ -129,34 +136,67 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             trong.text = "Chưa được cấp quyền đọc danh bạ"
             trong.visibility = android.view.View.VISIBLE
+            File(ctx.filesDir, TEP_NHO).delete()
+            daTai = true
             return
         }
-        thread { // đọc và sắp xếp ở luồng phụ
-            val kq = mutableListOf<Muc>()
-            ctx.contentResolver.query(
-                Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val so = c.getString(1) ?: continue
-                    kq.add(Muc(c.getString(0)?.trim().orEmpty().ifEmpty { so }, so))
-                }
+        luong.execute { // đọc ở luồng phụ, lần lượt từng lượt
+            val tep = File(ctx.filesDir, TEP_NHO)
+            // 1. Bản lưu từ lần trước: dò được ngay, không phải chờ đọc lại danh bạ máy
+            val cu = try {
+                if (tep.exists()) tep.readLines().mapNotNull { d ->
+                    val p = d.split('\t')
+                    if (p.size == 2) Muc(p[0], p[1]) else null
+                } else emptyList()
+            } catch (_: Exception) {
+                emptyList()
             }
+            if (cu.isNotEmpty()) chinh.post { if (tatCa.isEmpty()) hien(cu) }
+
+            // 2. Đọc danh bạ máy để cập nhật
+            val kq = mutableListOf<Muc>()
+            try {
+                val c = ctx.contentResolver.query(
+                    Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null
+                ) ?: return@execute
+                c.use {
+                    while (it.moveToNext()) {
+                        val so = it.getString(1) ?: continue
+                        kq.add(Muc(it.getString(0)?.trim().orEmpty().ifEmpty { so }, so))
+                    }
+                }
+            } catch (_: Exception) {
+                chinh.post { daTai = true; khiTaiXong() }
+                return@execute
+            }
+            val gon = kq.distinctBy { it.ten to it.soTim }
+            // Chưa có bản lưu: cho dò số ngay, sắp xếp sau
+            if (cu.isEmpty()) chinh.post { if (tatCa.isEmpty()) hien(gon) }
             val soSanh = Collator.getInstance(Locale("vi", "VN"))
-            val xep = kq.distinctBy { it.ten to it.soTim }.sortedWith(
+            val xep = gon.sortedWith(
                 Comparator<Muc> { x, y ->
                     val n = nhom(x.ten) - nhom(y.ten)
                     if (n != 0) n else soSanh.compare(x.ten, y.ten)
                 }
             )
-            Handler(Looper.getMainLooper()).post {
-                tatCa = xep
-                // Một số lưu dưới nhiều tên chỉ tính một lần
-                tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
-                loc()
-                khiTaiXong()
+            chinh.post { hien(xep) }
+            try {
+                tep.writeText(xep.joinToString("\n") { sach(it.ten) + "\t" + sach(it.so) })
+            } catch (_: Exception) {
             }
         }
     }
+
+    private fun hien(ds: List<Muc>) {
+        tatCa = ds
+        daTai = true
+        // Một số lưu dưới nhiều tên chỉ tính một lần
+        tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
+        loc()
+        khiTaiXong()
+    }
+
+    private fun sach(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
 
     /** Nhảy tới liên hệ đầu tiên của chữ đã chọn; chữ đó không có ai thì tới chữ kế tiếp. */
     private fun nhayToi(muc: Int) {
@@ -203,6 +243,10 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     }
 
     private companion object {
+        const val TEP_NHO = "danh_ba_nho.txt"
+        val luong = Executors.newSingleThreadExecutor()
+        val DAU = Regex("\\p{Mn}+")
+
         // 0: chữ cái, 1: chữ số, 2: ký tự khác
         fun nhom(s: String): Int {
             val c = s.firstOrNull() ?: return 2
@@ -217,7 +261,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         }
 
         fun boDau(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
+            .replace(DAU, "")
             .replace('đ', 'd')
 
         fun chuanSo(s: String): String {
