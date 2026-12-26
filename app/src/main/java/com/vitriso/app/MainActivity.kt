@@ -556,6 +556,13 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    // Bản đồ nằm bên trái trang gọi: đóng lại thì trượt về bên trái
+    override fun finish() {
+        super.finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(com.example.goidien.R.anim.vao_tu_phai, com.example.goidien.R.anim.ra_ben_trai)
+    }
+
     override fun onDestroy() {
         sync.onChanged = null
         io.shutdown()
