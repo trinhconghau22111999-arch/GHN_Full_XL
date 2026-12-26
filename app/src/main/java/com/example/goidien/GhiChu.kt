@@ -64,30 +64,12 @@ class GhiChuActivity : Activity() {
             tay.postDelayed(this, 500)
         }
     }
-    // Giữ đủ 1 giây: thả ra sẽ ghi mới; giữ tiếp đủ 2 giây: xoá
-    private val moc1Giay = Runnable {
-        mucGiu = 1
+    private val giuLau = Runnable {
+        daGiu = true
         khung.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        khung.text = "Thả tay để ghi bản mới\nGiữ tiếp để xoá"
+        xinGhi()
     }
-    private val moc2Giay = Runnable {
-        mucGiu = 2
-        khung.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        xoa()
-    }
-    private var mucGiu = 0
-
-    private fun boHenGiu() {
-        tay.removeCallbacks(moc1Giay)
-        tay.removeCallbacks(moc2Giay)
-    }
-
-    private fun xoa() {
-        boHenGiu()
-        dungNghe()
-        bao(if (tepGhiChu(so).delete()) "Đã xoá ghi chú" else "Không xoá được ghi chú")
-        finish()
-    }
+    private var daGiu = false
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,21 +115,14 @@ class GhiChuActivity : Activity() {
             if (may == null && coGhiChu(so)) {
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        mucGiu = 0
-                        tay.postDelayed(moc1Giay, 1000)
-                        tay.postDelayed(moc2Giay, 2000)
+                        daGiu = false
+                        tay.postDelayed(giuLau, 1000)
                     }
                     MotionEvent.ACTION_UP -> {
-                        boHenGiu()
-                        if (mucGiu == 0) ngheHoacDung() else if (mucGiu == 1) xinGhi()
+                        tay.removeCallbacks(giuLau)
+                        if (!daGiu) ngheHoacDung()
                     }
-                    MotionEvent.ACTION_CANCEL -> {
-                        boHenGiu()
-                        if (mucGiu == 1) {
-                            dungNghe()
-                            cheDoNghe()
-                        }
-                    }
+                    MotionEvent.ACTION_CANCEL -> tay.removeCallbacks(giuLau)
                 }
             }
             true
@@ -160,7 +135,7 @@ class GhiChuActivity : Activity() {
         nutLuu.visibility = View.GONE
         nutXoa.visibility = View.VISIBLE
         setFinishOnTouchOutside(true)
-        khung.text = "▶ Chạm để nghe\nGiữ 1 giây để ghi bản mới\nGiữ 2 giây để xoá"
+        khung.text = "▶ Chạm để nghe\nGiữ 1 giây để ghi bản mới"
     }
 
     private fun hoiXoa() {
@@ -284,7 +259,7 @@ class GhiChuActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        boHenGiu()
+        tay.removeCallbacks(giuLau)
         dungNghe()
         // Rời khung khi đang ghi: số chưa có bản nào thì lưu luôn, có rồi thì giữ bản cũ
         if (may != null) {
