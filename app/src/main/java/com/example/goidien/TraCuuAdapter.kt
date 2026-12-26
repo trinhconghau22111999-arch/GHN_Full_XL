@@ -17,7 +17,7 @@ import android.widget.TextView
 
 class LienHe(val ten: String, val so: String)
 
-/** Kết quả tra cứu khi đang nhập số: chữ cái đầu, tên, số (tô màu đoạn khớp) và nút (i). */
+/** Kết quả tra cứu khi đang nhập số: chữ cái đầu, tên, số (tô màu đoạn khớp), nút nhắn tin và nút (i). */
 class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
 
     private var ds = listOf<LienHe>()
@@ -73,11 +73,20 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
                 ctx.startActivity(Intent(ctx, ChiTietActivity::class.java).putExtra("so", l.so))
             }
         }
+        val tinNhan = ImageButton(ctx).apply {
+            setImageResource(R.drawable.ic_tin_nhan)
+            setColorFilter(NEON)
+            contentDescription = "Nhắn tin"
+            background = null
+            isFocusable = false // để bấm vào dòng vẫn gọi
+            setOnClickListener { ctx.nhanTin(l.so) }
+        }
         return ctx.hang().apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(ctx.dp(4), ctx.dp(10), 0, ctx.dp(10))
             addView(chuCai, LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42)))
             addView(giua, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = ctx.dp(14) })
+            addView(tinNhan, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
             addView(thongTin, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)))
         }
     }
