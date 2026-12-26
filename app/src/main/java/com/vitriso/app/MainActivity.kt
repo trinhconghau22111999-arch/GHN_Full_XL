@@ -87,6 +87,10 @@ class MaxHeightScrollView(ctx: android.content.Context, private val maxH: Int) :
 }
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        const val LUU_VI_TRI = "luu_vi_tri"
+    }
+
 
     private val orange = Color.parseColor("#FF9800")
     private val blue = Color.parseColor("#1E88E5")
@@ -556,8 +560,26 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /** Từ trang gọi điện (dấu "+"): mở ngay hộp nhập tên + ảnh cho số này. */
+    private fun moHopLuu(phone: String) {
+        dismissOverlays()
+        etPhone.setText(phone)
+        map.post {
+            db.getPlace(phone)?.let { showPlace(it); return@post }
+            withPermission { ok ->
+                if (ok) askNameAndSave(phone, recentFix(15_000L) ?: Location(""))
+                else toast("Cần quyền vị trí để lưu")
+            }
+        }
+    }
+
     private fun handleIntent(i: Intent?) {
         if (i == null) return
+        i.getStringExtra(LUU_VI_TRI)?.let { so ->
+            i.removeExtra(LUU_VI_TRI)
+            moHopLuu(so)
+            return
+        }
         var text: String? = null
         if (i.action == Intent.ACTION_PROCESS_TEXT) {
             text = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
@@ -2337,14 +2359,33 @@ class MainActivity : AppCompatActivity() {
         box.addView(bPhoto)
         box.addView(iv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(180)))
 
-        TrackedBuilder(this)
+        // Chưa có điểm GPS: vẫn hiện hộp ngay, dò vị trí ở nền rồi điền vào sau
+        if (saveDlgLat == 0.0 && saveDlgLng == 0.0) {
+            GpsSession(this, 15000L, 30f, { l ->
+                if (saveDlgPhone == phone) { saveDlgLat = l.latitude; saveDlgLng = l.longitude }
+            }, { l ->
+                if (l != null && saveDlgPhone == phone) { saveDlgLat = l.latitude; saveDlgLng = l.longitude }
+            }).start()
+        }
+
+        val dlg = TrackedBuilder(this)
             .setTitle(if (Phone.isNoPhone(phone)) "Lưu vị trí (không có số)" else "Lưu vị trí cho $phone")
             .setView(box)
-            .setPositiveButton("Lưu") { _, _ ->
-                saveDlgPhone = null
+            .setPositiveButton("Lưu", null)
+            .setNegativeButton("Hủy") { _, _ -> saveDlgPhone = null; file.delete() }
+            .setOnCancelListener { saveDlgPhone = null; file.delete() }
+            .show()
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                // Giữ hộp mở cho tới khi có vị trí
+            if (saveDlgLat == 0.0 && saveDlgLng == 0.0) {
+                toast("Đang lấy vị trí… chờ vài giây rồi bấm Lưu (nhớ bật GPS)")
+                return@setOnClickListener
+            }
+            saveDlgPhone = null
+            dlg.dismiss()
                 val name = et.text.toString().trim().ifEmpty { Phone.defaultName(phone) }
                 val photo = if (file.exists()) file.name else null
-                val p = Place(phone, name, loc.latitude, loc.longitude, photo)
+                val p = Place(phone, name, saveDlgLat, saveDlgLng, photo)
                 if (db.insertPlace(p)) {
                     if (!Phone.isNoPhone(phone)) saveToContacts(name, phone)
                     db.markVisit(phone, today())
@@ -2354,10 +2395,7 @@ class MainActivity : AppCompatActivity() {
                     toast("Số này đã được lưu trước đó")
                     db.getPlace(phone)?.let { showPlace(it) }
                 }
-            }
-            .setNegativeButton("Hủy") { _, _ -> saveDlgPhone = null; file.delete() }
-            .setOnCancelListener { saveDlgPhone = null; file.delete() }
-            .show()
+        }
     }
 
     // ------------------------------------------------------------------ hiển thị địa điểm

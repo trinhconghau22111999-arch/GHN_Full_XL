@@ -83,6 +83,7 @@ class MainActivity : Activity() {
     private var simDaVe = listOf<PhoneAccountHandle>()
     private var daDungMa = 0
     private lateinit var dongSo: FrameLayout // hàng số và nút x, chỉ hiện khi có gì để xoá
+    private lateinit var nutLuuViTri: android.widget.Button // dấu "+": số chưa lưu vị trí
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -245,6 +246,16 @@ class MainActivity : Activity() {
         dongSo = FrameLayout(this)
         dongSo.addView(edtSo, FrameLayout.LayoutParams(-1, -2))
         dongSo.addView(xoa, FrameLayout.LayoutParams(dp(56), dp(52), Gravity.END or Gravity.CENTER_VERTICAL))
+        // Dấu "+" bên trái ô số: lưu vị trí cho số đang nhập
+        nutLuuViTri = nut("+") { luuViTriChoSo() }.apply {
+            background = null
+            stateListAnimator = null
+            setTextColor(if (mauDaChon == 0) Color.rgb(0, 172, 193) else NEON)
+            textSize = 32f
+            contentDescription = "Lưu vị trí cho số này"
+            visibility = View.GONE
+        }
+        dongSo.addView(nutLuuViTri, FrameLayout.LayoutParams(dp(56), dp(52), Gravity.START or Gravity.CENTER_VERTICAL))
         banPhim.addView(dongSo)
 
         for (dong in listOf("123", "456", "789", "*0#")) {
@@ -462,6 +473,10 @@ class MainActivity : Activity() {
         val so = edtSo.text.toString().trim()
         val dangNhap = so.isNotEmpty()
         hienHangSo()
+        val soViTri = if (batBanDo) com.vitriso.app.Phone.looksLikePhone(so) else null
+        val chuaLuu = soViTri != null &&
+            com.vitriso.app.SyncHub.db(applicationContext).getPlace(soViTri) == null
+        nutLuuViTri.visibility = if (chuaLuu) View.VISIBLE else View.GONE
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
         hangTieuDe.visibility = vungLichSu.visibility // kết quả tra cứu nằm sát trên cùng
@@ -472,6 +487,12 @@ class MainActivity : Activity() {
         tieuDeTraCuu.visibility = if (coKhop) View.VISIBLE else View.INVISIBLE
         dsTraCuu.visibility = if (coKhop) View.VISIBLE else View.GONE
         vungKhongCo.visibility = if (dangNhap && !coKhop && danhBa.daTai) View.VISIBLE else View.GONE
+    }
+
+    /** Sang trang bản đồ và mở ngay hộp lưu vị trí (tên + ảnh) cho số đang nhập. */
+    private fun luuViTriChoSo() {
+        val so = com.vitriso.app.Phone.looksLikePhone(edtSo.text.toString().trim()) ?: return
+        startActivity(Intent(this, TroLyGhnActivity::class.java).putExtra(TroLyGhnActivity.LUU_VI_TRI, so))
     }
 
     /** Một dòng thao tác (tạo/thêm liên hệ, nhắn tin) khi số đang gõ chưa có trong danh bạ. */
