@@ -31,7 +31,10 @@ jobs:
         env:
           SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY_B64 }}
         run: |
-          test -n "$SIGNING_KEY_B64"
+          if [ -z "$SIGNING_KEY_B64" ]; then
+            echo "::error::Repo này chưa có secret SIGNING_KEY_B64. Vào Settings > Secrets and variables > Actions để thêm SIGNING_KEY_B64 (keystore .p12 mã hoá base64) và SIGNING_PASSWORD."
+            exit 1
+          fi
           echo "$SIGNING_KEY_B64" | base64 -d > "$RUNNER_TEMP/xuongapp.p12"
 
       - name: Build APK đã ký
