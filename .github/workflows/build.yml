@@ -43,7 +43,13 @@ jobs:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
-          gradle :app:assembleRelease --no-daemon
+          set +e
+          gradle :app:assembleRelease --no-daemon > build.log 2>&1
+          code=$?
+          set -e
+          # Đưa lỗi biên dịch lên phần chú thích của lần chạy để xem nhanh
+          grep -E "^e: " build.log | head -40 | sed 's/^e: //' | while IFS= read -r line; do echo "::error::$line"; done
+          if [ $code -ne 0 ]; then tail -80 build.log; exit $code; fi
           cp app/build/outputs/apk/release/app-release.apk xuongapp.apk
 
       - name: Đính kèm APK vào lần chạy này
