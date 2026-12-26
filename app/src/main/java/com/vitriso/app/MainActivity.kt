@@ -3069,6 +3069,7 @@ class MainActivity : AppCompatActivity() {
     private var spurSegs: List<Pair<GeoPoint, GeoPoint>> = emptyList()
 
     private fun refreshMap() {
+        if (isDestroyed) return // trang bản đồ đã đóng
         map.overlays.clear()
         map.overlays.add(rotationOverlay)
         markerPlaces.clear()

@@ -129,6 +129,8 @@ class GpsSession(
             r.elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             result = r
         }
+        // Màn hình đã đóng thì không gọi lại nữa (bản đồ không còn để vẽ)
+        if ((ctx as? android.app.Activity)?.isDestroyed == true) return
         onDone(result)
     }
 
