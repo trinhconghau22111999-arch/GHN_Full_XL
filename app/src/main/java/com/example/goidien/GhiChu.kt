@@ -44,6 +44,13 @@ fun Context.moGhiChu(so: String) {
     startActivity(Intent(this, GhiChuActivity::class.java).putExtra("so", so))
 }
 
+/** Khung đỏ bo bốn góc quanh nút cây bút, để thấy rõ vùng bấm. */
+fun Context.khungNut() = android.graphics.drawable.GradientDrawable().apply {
+    setColor(Color.TRANSPARENT)
+    setStroke(dp(2), Color.rgb(255, 45, 45))
+    cornerRadius = dp(12).toFloat()
+}
+
 /** Khung nhỏ: đang ghi thì có nút Lưu; đã có bản ghi thì chạm để nghe, giữ 1 giây để ghi mới. */
 class GhiChuActivity : Activity() {
     private lateinit var so: String

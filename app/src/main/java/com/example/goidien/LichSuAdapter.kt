@@ -87,7 +87,8 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             val but = icon(R.drawable.ic_but, "Ghi chú ghi âm") { ctx.moGhiChu(so) }
             but.setPadding(ctx.dp(10), ctx.dp(4), ctx.dp(10), ctx.dp(4))
             if (ctx.coGhiChu(so)) but.setColorFilter(android.graphics.Color.rgb(255, 179, 0)) // đã có bản ghi
-            addView(but, LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(32)).apply { leftMargin = ctx.dp(16) })
+            but.background = ctx.khungNut()
+            addView(but, LinearLayout.LayoutParams(ctx.dp(60), ctx.dp(40)).apply { leftMargin = ctx.dp(16) })
         }
     }
 
