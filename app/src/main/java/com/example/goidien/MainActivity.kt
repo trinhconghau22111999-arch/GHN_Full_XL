@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     }
 
     private fun moTroLyGhn() {
+        if (!batBanDo) return // đã tắt bản đồ trong Cài đặt
         startActivity(Intent(this, TroLyGhnActivity::class.java))
         overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
     }
@@ -307,7 +308,7 @@ class MainActivity : Activity() {
             val rm = getSystemService(RoleManager::class.java)
             val chuaMacDinh = rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)
             // Chưa là app gọi mặc định mà mở từ biểu tượng: vào thẳng bản đồ, nút đặt mặc định nằm ở đó
-            if (chuaMacDinh && intent.action == Intent.ACTION_MAIN) moTroLyGhn() else xinLamMacDinh()
+            if (chuaMacDinh && batBanDo && intent.action == Intent.ACTION_MAIN) moTroLyGhn() else xinLamMacDinh()
         }
     }
 

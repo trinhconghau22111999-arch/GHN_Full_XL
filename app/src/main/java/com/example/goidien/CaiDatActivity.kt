@@ -113,6 +113,10 @@ class CaiDatActivity : Activity() {
             // Nút chức năng ẩn: bấm vào mới hỏi mật khẩu để hiện mục "Luôn gọi số"
             goc.addView(nut("Chức năng ẩn") { hoiMatKhauAn() }, khoang())
         }
+        goc.addView(nut(if (batBanDo) "Bản đồ: Bật" else "Bản đồ: Tắt") {
+            batBanDo = !batBanDo
+            recreate()
+        }, khoang())
         // Dưới cùng: tin nhắn soạn sẵn
         goc.addView(chu("Tin nhắn soạn sẵn", 20f).apply { kieuTieuDe() }, khoang())
         val oTin = EditText(this).apply {

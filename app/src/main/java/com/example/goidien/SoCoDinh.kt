@@ -16,3 +16,8 @@ var Context.daMoKhoaAn: Boolean
 var Context.tinNhanSan: String
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getString("tin_nhan_san", "") ?: ""
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putString("tin_nhan_san", v).apply()
+
+/** Bật/tắt trang bản đồ (Trợ lý GHN); mặc định bật. */
+var Context.batBanDo: Boolean
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ban_do", true)
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("bat_ban_do", v).apply()
