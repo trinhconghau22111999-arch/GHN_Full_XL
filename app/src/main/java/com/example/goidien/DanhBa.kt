@@ -49,7 +49,7 @@ fun Context.timTenDanhBa(so: String): List<String> {
 /** Trang danh bạ: ô tìm tên/số ở trên, danh sách A-Z, rồi đến số và ký tự khác. */
 class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
 
-    private class Muc(val ten: String, val so: String) {
+    private class Muc(val ten: String, val so: String, val tuApp: Boolean = false) {
         val tenTim by lazy { boDau(ten) }
         val soTim = chuanSo(so)
         // Số viết liền để nhìn thấy ngay đoạn đang tìm
@@ -58,6 +58,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
 
     private var tatCa = listOf<Muc>()
     private var dangHien = listOf<Muc>()
+    private var danhBaApp = listOf<Muc>() // "Danh bạ cũ" lưu trong app, chỉ hiện khi tìm
 
     val oTim = EditText(ctx).apply {
         hint = "Nhập tên hoặc số"
@@ -133,6 +134,13 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     }
 
     fun tai() {
+        luong.execute {
+            val ds = com.vitriso.app.OldContactsActivity.loadPairs(ctx).map { Muc(it.first, it.second, true) }
+            chinh.post {
+                danhBaApp = ds
+                if (oTim.text.isNotEmpty()) loc()
+            }
+        }
         if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             trong.text = "Chưa được cấp quyền đọc danh bạ"
             trong.visibility = android.view.View.VISIBLE
@@ -217,9 +225,22 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         dangHien = tatCa.filter {
             it.tenTim.contains(tu) || (so.isNotEmpty() && it.soTim.contains(so))
         }
+        if (tu.isNotEmpty()) {
+            // Thêm kết quả từ danh bạ app; trùng cả tên lẫn số với danh bạ máy thì bỏ
+            val coSan = dangHien.map { it.ten to it.soTim }.toHashSet()
+            dangHien = dangHien + danhBaApp.filter {
+                (it.tenTim.contains(tu) || (so.isNotEmpty() && it.soTim.contains(so))) &&
+                    (it.ten to it.soTim) !in coSan
+            }
+        }
         // Tên chữ to hơn số, mỗi liên hệ cách nhau rộng hơn
         val dong = dangHien.map {
-            SpannableString("${it.ten}\n${it.soLien}").apply {
+            val nhan = if (it.tuApp) "  •  danh bạ app" else ""
+            SpannableString("${it.ten}\n${it.soLien}$nhan").apply {
+                if (nhan.isNotEmpty()) {
+                    setSpan(StyleSpan(Typeface.ITALIC), length - nhan.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(ForegroundColorSpan(android.graphics.Color.rgb(255, 179, 0)), length - nhan.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 // Tô sáng đoạn số trùng với số đang tìm
                 val viTri = if (so.isNotEmpty()) it.soLien.indexOf(so) else -1
                 if (viTri >= 0) {
