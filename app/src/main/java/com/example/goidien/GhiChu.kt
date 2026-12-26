@@ -88,7 +88,7 @@ class GhiChuActivity : Activity() {
         nutLuu = nut("Lưu", NEON) { luu() }
         val goc = cot().apply {
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            // Chữ "Xoá" góc trên bên phải: xoá bản ghi (có hỏi lại)
+            // Trái: chữ "Xoá" (có hỏi lại). Phải: × đóng khung
             nutXoa = chu("Xoá", 17f).apply {
                 setTextColor(DO)
                 gravity = Gravity.CENTER
@@ -96,14 +96,25 @@ class GhiChuActivity : Activity() {
                 contentDescription = "Xoá bản ghi"
                 setOnClickListener { hoiXoa() }
             }
+            val nutDong = chu("✕", 22f).apply {
+                setTextColor(CHU)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, 0)
+                contentDescription = "Đóng"
+                setOnClickListener {
+                    dungGhi() // đang ghi mà đóng thì bỏ bản đang ghi, bản cũ còn nguyên
+                    finish()
+                }
+            }
             addView(android.widget.FrameLayout(this@GhiChuActivity).apply {
                 addView(chu("Ghi chú • $so", 16f).apply { setTextColor(NEON) },
                     android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
-                        leftMargin = dp(36)
+                        leftMargin = dp(48)
                         rightMargin = dp(48)
                     })
-                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(52), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
-            }, LinearLayout.LayoutParams(-1, -2).apply { rightMargin = -dp(10) }) // chữ Xoá sát mép phải
+                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(48), dp(40), Gravity.START or Gravity.CENTER_VERTICAL))
+                addView(nutDong, android.widget.FrameLayout.LayoutParams(dp(48), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
+            }, -1, -2)
             addView(khung, -1, -2)
             addView(nutLuu, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
