@@ -243,10 +243,27 @@ class CaiDatActivity : Activity() {
         return c.inputStream
     }
 
-    /** Trang /releases/latest chuyển hướng sang /releases/tag/vN, N là số phiên bản cao nhất. */
+    /** Số phiên bản mới nhất: hỏi GitHub API (tag vN); nếu lỗi thì đọc chuyển hướng của trang /releases/latest. */
     private fun soMoiNhat(): Long {
+        try {
+            val c = URL("https://api.github.com/repos/$KHO/releases/latest").openConnection() as HttpURLConnection
+            c.setRequestProperty("User-Agent", "GHN-App")
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            c.connectTimeout = 15000
+            c.readTimeout = 15000
+            val ok = c.responseCode == 200
+            val body = if (ok) c.inputStream.bufferedReader().use { it.readText() } else ""
+            c.disconnect()
+            if (ok) {
+                val tag = org.json.JSONObject(body).optString("tag_name", "")
+                tag.removePrefix("v").toLongOrNull()?.let { return it }
+            }
+        } catch (_: Exception) {
+            // dùng cách dự phòng bên dưới
+        }
         val c = URL(TRANG_TAI).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = false
+        c.setRequestProperty("User-Agent", "GHN-App")
         c.connectTimeout = 15000
         c.readTimeout = 15000
         val dich = c.getHeaderField("Location")
