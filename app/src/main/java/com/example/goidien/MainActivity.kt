@@ -84,6 +84,7 @@ class MainActivity : Activity() {
     private var daDungMa = 0
     private lateinit var dongSo: FrameLayout // hàng số và nút x, chỉ hiện khi có gì để xoá
     private lateinit var nutLuuViTri: android.widget.Button // dấu "+": số chưa lưu vị trí
+    private lateinit var nutTimViTri: android.widget.Button // số đã lưu vị trí
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -210,10 +211,30 @@ class MainActivity : Activity() {
             addView(dongTuyChon(R.drawable.ic_nguoi_them, "Thêm vào liên lạc hiện có") { themVaoLienHe() })
             addView(dongTuyChon(R.drawable.ic_tin_nhan, "Gửi tin nhắn SMS") { nhanTin(edtSo.text.toString().trim()) })
         }
+        nutTimViTri = nut("📍 Tìm vị trí trong bản đồ") {}.apply { visibility = View.GONE }
+        // Bấm một lần: mở bản đồ. Bấm nhanh hai lần: đánh dấu vào "Tất cả" của hôm nay
+        val cuChi = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                xemViTri()
+                return true
+            }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                danhDauViTri()
+                return true
+            }
+        })
+        nutTimViTri.setOnTouchListener { v, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) v.isPressed = true
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) v.isPressed = false
+            cuChi.onTouchEvent(e)
+            true
+        }
         vungTraCuu = cot().apply {
             visibility = View.GONE
             addView(tieuDeTraCuu, -1, -2)
-            addView(dsTraCuu, -1, -1)
+            addView(dsTraCuu, -1, -2)
+            addView(nutTimViTri, android.widget.LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(12) })
             addView(vungKhongCo, -1, -2)
         }
         goc.addView(vungTraCuu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
@@ -477,6 +498,7 @@ class MainActivity : Activity() {
         val chuaLuu = soViTri != null &&
             com.vitriso.app.SyncHub.db(applicationContext).getPlace(soViTri) == null
         nutLuuViTri.visibility = if (chuaLuu) View.VISIBLE else View.GONE
+        nutTimViTri.visibility = if (soViTri != null && !chuaLuu) View.VISIBLE else View.GONE
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
         hangTieuDe.visibility = vungLichSu.visibility // kết quả tra cứu nằm sát trên cùng
@@ -487,6 +509,18 @@ class MainActivity : Activity() {
         tieuDeTraCuu.visibility = if (coKhop) View.VISIBLE else View.INVISIBLE
         dsTraCuu.visibility = if (coKhop) View.VISIBLE else View.GONE
         vungKhongCo.visibility = if (dangNhap && !coKhop && danhBa.daTai) View.VISIBLE else View.GONE
+    }
+
+    private fun xemViTri() {
+        val so = com.vitriso.app.Phone.looksLikePhone(edtSo.text.toString().trim()) ?: return
+        startActivity(Intent(this, TroLyGhnActivity::class.java).putExtra(TroLyGhnActivity.XEM_VI_TRI, so))
+    }
+
+    private fun danhDauViTri() {
+        val so = com.vitriso.app.Phone.looksLikePhone(edtSo.text.toString().trim()) ?: return
+        val db = com.vitriso.app.SyncHub.db(applicationContext)
+        val ngay = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        bao(if (db.markVisit(so, ngay)) "Đã thêm vào Tất cả hôm nay" else "Vị trí này đã có trong Tất cả hôm nay")
     }
 
     /** Sang trang bản đồ và mở ngay hộp lưu vị trí (tên + ảnh) cho số đang nhập. */

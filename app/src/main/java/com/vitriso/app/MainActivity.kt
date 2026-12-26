@@ -89,6 +89,7 @@ class MaxHeightScrollView(ctx: android.content.Context, private val maxH: Int) :
 class MainActivity : AppCompatActivity() {
     companion object {
         const val LUU_VI_TRI = "luu_vi_tri"
+        const val XEM_VI_TRI = "xem_vi_tri"
     }
 
 
@@ -573,11 +574,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Từ trang gọi điện: hiện vị trí và ảnh đã lưu (không tự đánh dấu vào hôm nay). */
+    private fun xemViTriDaLuu(phone: String) {
+        dismissOverlays()
+        etPhone.setText(phone)
+        centered = true // không để vị trí đang đứng giành lại tâm bản đồ
+        val hien = {
+            db.getPlace(phone)?.let { showPlace(it) }
+            Unit
+        }
+        if (map.width > 0 && map.height > 0) map.post { hien() }
+        else map.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (map.width == 0 || map.height == 0) return
+                map.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                map.post { hien() }
+            }
+        })
+    }
+
     private fun handleIntent(i: Intent?) {
         if (i == null) return
         i.getStringExtra(LUU_VI_TRI)?.let { so ->
             i.removeExtra(LUU_VI_TRI)
             moHopLuu(so)
+            return
+        }
+        i.getStringExtra(XEM_VI_TRI)?.let { so ->
+            i.removeExtra(XEM_VI_TRI)
+            xemViTriDaLuu(so)
             return
         }
         var text: String? = null
