@@ -53,7 +53,8 @@ class MainActivity : Activity() {
                 val dx = e2.x - e1.x
                 val dy = e2.y - e1.y
                 val nguong = 100 * resources.displayMetrics.density
-                if (dx > nguong && abs(dx) > abs(dy) * 2 && vx > 0) {
+                val dangOGanDay = ::trang.isInitialized && trang.currentItem == 0
+                if (dangOGanDay && dx > nguong && abs(dx) > abs(dy) * 2 && vx > 0) {
                     moTroLyGhn()
                     return true
                 }

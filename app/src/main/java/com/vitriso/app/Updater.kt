@@ -7,10 +7,10 @@ import java.net.URL
 
 /** Kiểm tra và tải bản cập nhật từ GitHub Releases. */
 object Updater {
-    private const val REPO = "trinhconghau22111999-arch/vitridonhang2"
+    private const val REPO = "trinhconghau22111999-arch/GHN_full"
 
-    /** Link cố định: luôn trỏ tới ViTriSo.apk của bản phát hành mới nhất. */
-    const val APK_URL = "https://github.com/$REPO/releases/latest/download/ViTriSo.apk"
+    /** Link cố định: luôn trỏ tới xuongapp.apk của bản phát hành mới nhất. */
+    const val APK_URL = "https://github.com/$REPO/releases/latest/download/xuongapp.apk"
     private const val API_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
 
     data class Latest(val version: Int, val tag: String)
@@ -24,7 +24,7 @@ object Updater {
             val c = URL(API_LATEST).openConnection() as HttpURLConnection
             c.connectTimeout = 10000
             c.readTimeout = 15000
-            c.setRequestProperty("User-Agent", "ViTriSo/1.0")
+            c.setRequestProperty("User-Agent", "GHN/1.0")
             c.setRequestProperty("Accept", "application/vnd.github+json")
             try {
                 if (c.responseCode != 200) return null
@@ -40,14 +40,14 @@ object Updater {
         }
     }
 
-    /** Tải ViTriSo.apk về file out; onProgress nhận phần trăm. Trả về true nếu tải xong. */
+    /** Tải xuongapp.apk về file out; onProgress nhận phần trăm. Trả về true nếu tải xong. */
     fun download(out: File, onProgress: (Int) -> Unit): Boolean {
         return try {
             val c = URL(APK_URL).openConnection() as HttpURLConnection
             c.connectTimeout = 15000
             c.readTimeout = 30000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", "ViTriSo/1.0")
+            c.setRequestProperty("User-Agent", "GHN/1.0")
             try {
                 if (c.responseCode != 200) { out.delete(); return false }
                 val total = c.contentLengthLong

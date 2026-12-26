@@ -98,7 +98,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var db: Db
     private lateinit var map: MapView
     private lateinit var rotationOverlay: RotationGestureOverlay
-    private lateinit var btnDefault: Button
     private lateinit var btnSaveMap: Button
     private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val dlTicker = object : Runnable {
@@ -175,7 +174,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvUnsavedName: TextView
     private lateinit var unsavedTitle: TextView
     private lateinit var btnUnsavedSms: Button
-    private lateinit var btnUnsavedHistory: Button
     private lateinit var btnUnsavedClose: Button
     /** Trang "chỉ có nút Lưu vị trí" mở bằng cách gõ # rồi bấm Tìm (vị trí không có số). */
     private var noPhoneMode = false
@@ -3223,112 +3221,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------ app gọi mặc định
-
-    /** True khi app này đang là app gọi (điện thoại) mặc định của máy. */
-    private fun isDefaultForTel(): Boolean {
-        return try {
-            val tm = getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-            tm.defaultDialerPackage == packageName
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private val roleLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            btnDefault.visibility = if (isDefaultForTel()) View.GONE else View.VISIBLE
-            if (isDefaultForTel()) {
-                toast("Đã đặt làm app gọi mặc định")
-            } else {
-                askOpenDefaultAppsSettings()
-            }
-        }
-
-    /** Hộp đặt mặc định không đặt được (bị hủy, hoặc máy không hiện hộp): mời mở cài đặt để chọn tay. */
-    private fun askOpenDefaultAppsSettings() {
-        TrackedBuilder(this)
-            .setTitle("Chưa đặt được")
-            .setMessage(
-                "Máy chưa đặt Trợ lý GHN làm app gọi mặc định. Bạn có thể đặt bằng tay: " +
-                    "mở Ứng dụng mặc định > Ứng dụng điện thoại, rồi chọn Trợ lý GHN."
-            )
-            .setPositiveButton("Mở cài đặt") { _, _ -> openDefaultAppsSettings() }
-            .setNegativeButton("Để sau", null)
-            .show()
-    }
-
-    private fun openDefaultAppsSettings() {
-        for (i in listOf(
-            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
-            Intent(Settings.ACTION_SETTINGS)
-        )) {
-            try {
-                startActivity(i)
-                return
-            } catch (e: Exception) {
-            }
-        }
-        toast("Không mở được cài đặt")
-    }
-
-    private val notifLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { requestPhonePermsThenRole() }
-
-    private val phonePermsLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { requestDialerRole() }
-
-    /** Xin đủ quyền điện thoại trước khi mở hộp đặt mặc định: thiếu quyền thì máy có thể không coi app là app gọi. */
-    private fun requestPhonePermsThenRole() {
-        val need = listOf(
-            Manifest.permission.CALL_PHONE,
-            Manifest.permission.READ_PHONE_STATE,
-            Manifest.permission.READ_CALL_LOG
-        ).filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-        if (need.isEmpty()) requestDialerRole() else phonePermsLauncher.launch(need.toTypedArray())
-    }
-
-    private fun setAsDefault() {
-        TrackedBuilder(this)
-            .setTitle("Đặt làm app gọi mặc định")
-            .setMessage(
-                "Trợ lý GHN sẽ nhận và hiển thị mọi cuộc gọi đến và đi (nghe, từ chối, kết thúc, " +
-                    "tắt tiếng, loa ngoài). Bạn đổi lại app gọi khác bất cứ lúc nào trong " +
-                    "Cài đặt > Ứng dụng > Ứng dụng mặc định > Ứng dụng điện thoại."
-            )
-            .setPositiveButton("Tiếp tục") { _, _ ->
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-                    PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    requestPhonePermsThenRole()
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-
-    private fun requestDialerRole() {
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val rm = getSystemService(Context.ROLE_SERVICE) as RoleManager
-                if (!rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
-                    toast("Máy này không hỗ trợ đặt app gọi mặc định")
-                } else if (rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
-                    toast("Đã là app gọi mặc định")
-                } else {
-                    roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER))
-                }
-            } else {
-                val i = Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
-                i.putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, packageName)
-                roleLauncher.launch(i)
-            }
-        } catch (e: Exception) {
-            askOpenDefaultAppsSettings()
-        }
-    }
 
     private fun showAll() {
         cancelCaptureIfOpen()
