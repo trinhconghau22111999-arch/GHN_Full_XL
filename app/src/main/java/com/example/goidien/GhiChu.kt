@@ -49,6 +49,7 @@ class GhiChuActivity : Activity() {
     private lateinit var so: String
     private lateinit var khung: TextView
     private lateinit var nutLuu: Button
+    private lateinit var nutXoa: TextView
     private var may: MediaRecorder? = null
     private var phat: MediaPlayer? = null
     private var batDau = 0L
@@ -105,7 +106,22 @@ class GhiChuActivity : Activity() {
         nutLuu = nut("Lưu", NEON) { luu() }
         val goc = cot().apply {
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            addView(chu("Ghi chú • $so", 16f).apply { setTextColor(NEON) }, -1, -2)
+            // Dấu × góc trên bên phải: xoá bản ghi (có hỏi lại)
+            nutXoa = chu("✕", 22f).apply {
+                setTextColor(DO)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, 0)
+                contentDescription = "Xoá bản ghi"
+                setOnClickListener { hoiXoa() }
+            }
+            addView(android.widget.FrameLayout(this@GhiChuActivity).apply {
+                addView(chu("Ghi chú • $so", 16f).apply { setTextColor(NEON) },
+                    android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+                        leftMargin = dp(40)
+                        rightMargin = dp(40)
+                    })
+                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
+            }, -1, -2)
             addView(khung, -1, -2)
             addView(nutLuu, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
@@ -142,12 +158,29 @@ class GhiChuActivity : Activity() {
 
     private fun cheDoNghe() {
         nutLuu.visibility = View.GONE
+        nutXoa.visibility = View.VISIBLE
         setFinishOnTouchOutside(true)
         khung.text = "▶ Chạm để nghe\nGiữ 1 giây để ghi bản mới\nGiữ 2 giây để xoá"
     }
 
+    private fun hoiXoa() {
+        tay.removeCallbacks(giuLau)
+        dungNghe()
+        cheDoNghe()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Xoá bản ghi?")
+            .setMessage("Bản ghi chú của $so sẽ bị xoá, không lấy lại được.")
+            .setPositiveButton("Xoá") { _, _ ->
+                bao(if (tepGhiChu(so).delete()) "Đã xoá bản ghi" else "Không xoá được bản ghi")
+                finish()
+            }
+            .setNegativeButton("Không", null)
+            .show()
+    }
+
     private fun xinGhi() {
         dungNghe()
+        nutXoa.visibility = View.INVISIBLE // đang ghi thì không xoá
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             khung.text = "Cần quyền Micrô để ghi âm"
             nutLuu.visibility = View.GONE
