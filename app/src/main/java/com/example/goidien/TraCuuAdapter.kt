@@ -97,7 +97,7 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
                 }
                 addView(but, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
             }
-            addView(tinNhan, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
+            if (ctx.tinNhanNhanh) addView(tinNhan, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { rightMargin = ctx.dp(16) })
             addView(thongTin, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)))
         }
     }

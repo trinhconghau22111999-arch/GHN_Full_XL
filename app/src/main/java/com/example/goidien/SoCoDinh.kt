@@ -12,6 +12,11 @@ var Context.daMoKhoaAn: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("mo_khoa_an", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("mo_khoa_an", v).apply()
 
+/** Hiện nút nhắn tin trong các danh sách; mặc định bật (như trước). */
+var Context.tinNhanNhanh: Boolean
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("tin_nhan_nhanh", true)
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("tin_nhan_nhanh", v).apply()
+
 /** Số lần nhập sai mật khẩu của bút (HAUGHN99); đủ 10 lần thì khoá vĩnh viễn. */
 var Context.butSaiSo: Int
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getInt("but_sai_so", 0)
