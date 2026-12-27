@@ -733,6 +733,8 @@ class CameraActivity : AppCompatActivity() {
         super.onResume()
         scanFeedback.reload() // doi am luong o Cai dat co hieu luc ngay
         reloadScanList()
+        // Đã xoá lịch sử (hoặc mã đã hết hạn) thì xoá luôn ô mã vừa quét
+        if (ScanDayListStore.load(this).isEmpty()) scanOutput.show("")
         scheduleExpiryReload()
         startScanner()
     }

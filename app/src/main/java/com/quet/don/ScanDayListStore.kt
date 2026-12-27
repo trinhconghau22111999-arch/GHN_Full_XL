@@ -33,6 +33,9 @@ object ScanDayListStore {
         writeLocked(c, rows)
     }
 
+    /** Xoa het danh sach tren man hinh quet. */
+    fun clear(c: Context) = synchronized(lock) { file(c).delete() }
+
     private fun file(c: Context) = File(c.applicationContext.filesDir, FILE_NAME)
 
     private fun loadLocked(c: Context): List<Row> {

@@ -92,6 +92,7 @@ object ScanHistoryStore {
 
     fun clearEntries(context: Context) = synchronized(lock) {
         deleteAllLocked(context)
+        ScanDayListStore.clear(context) // xoá cả danh sách ở trang quét
     }
 
     private fun deleteAllLocked(context: Context) {
