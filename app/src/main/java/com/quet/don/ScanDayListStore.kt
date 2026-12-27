@@ -3,11 +3,10 @@ package com.quet.don
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
-import java.util.Calendar
 
 /**
  * Danh sach ma tren man hinh chinh, luu trong FILE de khong mat khi thoat app.
- * Chi giu cac muc cua NGAY HOM NAY: qua 0h (nua dem) thi cac muc cua ngay truoc tu bi bo.
+ * Moi ma chi duoc giu TOI DA 20 GIO ke tu luc quet, qua han thi tu bi bo.
  * Moi muc: id (= thoi diem, ms), noi dung ma, duong dan anh (neu co chup).
  */
 object ScanDayListStore {
@@ -17,23 +16,10 @@ object ScanDayListStore {
     private const val FILE_NAME = "scan_day_list.jsonl"
     private val lock = Any()
 
-    /** 0h hom nay (gio may). */
-    fun startOfToday(now: Long = System.currentTimeMillis()): Long {
-        val c = Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        return c.timeInMillis
-    }
+    /** Thoi gian giu toi da cua moi ma. */
+    const val KEEP_MS = 20L * 60L * 60L * 1000L
 
-    /** Thoi diem 0h ngay mai (gio may). */
-    fun startOfTomorrow(now: Long = System.currentTimeMillis()): Long {
-        val c = Calendar.getInstance().apply { timeInMillis = startOfToday(now); add(Calendar.DAY_OF_YEAR, 1) }
-        return c.timeInMillis
-    }
-
-    /** Moi nhat dung dau. Muc cua ngay truoc bi loai (va file duoc ghi lai gon). */
+    /** Moi nhat dung dau. Muc qua 20 gio bi loai (va file duoc ghi lai gon). */
     fun load(c: Context): List<Row> = synchronized(lock) { loadLocked(c) }
 
     fun add(c: Context, row: Row) = synchronized(lock) {
@@ -52,7 +38,7 @@ object ScanDayListStore {
     private fun loadLocked(c: Context): List<Row> {
         val f = file(c)
         if (!f.exists()) return emptyList()
-        val since = startOfToday()
+        val since = System.currentTimeMillis() - KEEP_MS
         val all = ArrayList<Row>()
         try {
             f.forEachLine(Charsets.UTF_8) { line ->
@@ -63,9 +49,9 @@ object ScanDayListStore {
                 } catch (ignored: Exception) { }
             }
         } catch (ignored: Exception) { }
-        val today = all.filter { it.id >= since }
-        if (today.size != all.size) writeLocked(c, today.asReversed())
-        return today.asReversed()
+        val kept = all.filter { it.id >= since }
+        if (kept.size != all.size) writeLocked(c, kept.asReversed())
+        return kept.asReversed()
     }
 
     /** [rows] moi nhat truoc; file luu cu nhat truoc. */

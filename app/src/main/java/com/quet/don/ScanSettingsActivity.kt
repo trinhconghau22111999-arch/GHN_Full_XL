@@ -1,6 +1,5 @@
 package com.quet.don
 
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -16,15 +15,13 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
-import java.io.File
 
 /**
  * Man hinh CAI DAT cua khung quet (mo bang nut "Cài đặt" tren khung quet). Chuc nang copy tu
  * app ban phim "key":
  *  - Gioi han quet trung lap (mac dinh 2)
  *  - Bo loc ky tu dac biet + cac o loai tru
- *  - Lich su quet: so muc, tu dong xoa (tat / moi ngay / 2 ngay 1 lan), xuat Excel & chia se, xoa lich su
+ *  - Lich su quet: so muc (giu toi da 20 gio), xoa lich su
  */
 class ScanSettingsActivity : AppCompatActivity() {
 
@@ -33,7 +30,6 @@ class ScanSettingsActivity : AppCompatActivity() {
     private lateinit var toggleBox: TextView
     private lateinit var exceptionsBox: LinearLayout
     private lateinit var historyCount: TextView
-    private lateinit var autoClearRow: LinearLayout
     private lateinit var photoToggle: TextView
     private lateinit var zoomRow: LinearLayout
     private lateinit var feedback: ScanFeedback
@@ -145,15 +141,8 @@ class ScanSettingsActivity : AppCompatActivity() {
         root.addView(heading("Lịch sử quét"))
         historyCount = body("")
         root.addView(historyCount)
-        root.addView(body("Tự động xoá toàn bộ lịch sử:"))
-        autoClearRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        root.addView(autoClearRow)
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(
-            actionButton("XUẤT EXCEL & CHIA SẺ", light = false) { exportAndShare() },
-            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) }
-        )
         actions.addView(
             actionButton("XOÁ LỊCH SỬ", light = false) {
                 ScanHistoryStore.clearEntries(this)
@@ -181,7 +170,6 @@ class ScanSettingsActivity : AppCompatActivity() {
         refreshLimit()
         refreshToggle()
         rebuildExceptions()
-        refreshAutoClear()
         refreshHistoryCount()
         refreshPhoto()
     }
@@ -280,60 +268,9 @@ class ScanSettingsActivity : AppCompatActivity() {
 
     // ============================== LICH SU QUET ==============================
 
-    private fun refreshAutoClear() {
-        autoClearRow.removeAllViews()
-        val current = ScanHistoryStore.getAutoClearDays(this)
-        listOf(
-            "Tắt" to ScanHistoryStore.AUTO_CLEAR_OFF,
-            "Mỗi ngày" to ScanHistoryStore.AUTO_CLEAR_EVERY_DAY,
-            "2 ngày 1 lần" to ScanHistoryStore.AUTO_CLEAR_EVERY_2_DAYS
-        ).forEach { (label, days) ->
-            val chip = TextView(this).apply {
-                text = label
-                gravity = Gravity.CENTER
-                textSize = 14f
-                setTextColor(Color.WHITE)
-                setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = box(if (current == days) ACCENT else CHIP, 20)
-                setOnClickListener {
-                    ScanHistoryStore.setAutoClearDays(this@ScanSettingsActivity, days)
-                    refreshAutoClear()
-                }
-            }
-            autoClearRow.addView(chip, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(8); topMargin = dp(6) })
-        }
-    }
-
     private fun refreshHistoryCount() {
         val count = ScanHistoryStore.getEntries(this).size
-        historyCount.text = "$count mục đã lưu (không giới hạn số lượng mỗi ngày)."
-    }
-
-    /** Xuat toan bo lich su ra file .xlsx (2 cot: Noi dung, Thoi gian) roi chia se. */
-    private fun exportAndShare() {
-        val entries = ScanHistoryStore.getEntries(this)
-        if (entries.isEmpty()) {
-            toast("Chưa có lịch sử để xuất.")
-            return
-        }
-        try {
-            val exportDir = File(cacheDir, "exports").apply { mkdirs() }
-            val file = File(exportDir, "lich_su_quet.xlsx")
-            val rows = entries.map { listOf(it.content, ScanHistoryStore.formatTimestamp(it.timestampMs)) }
-            XlsxExporter.writeXlsx(file, listOf("Nội dung", "Thời gian"), rows)
-
-            val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(share, "Chia sẻ file lịch sử quét"))
-        } catch (e: Exception) {
-            toast("Không xuất được file: ${e.message}")
-        }
+        historyCount.text = "$count mục đã lưu (mỗi mã được giữ tối đa 20 giờ)."
     }
 
     /** Thanh keo ngang 0..100 (0 = tat). Tha tay ra thi chay thu (rung/bip) o muc vua chon. */

@@ -457,7 +457,7 @@ class CameraActivity : AppCompatActivity() {
         return row.id
     }
 
-    /** Nap lai danh sach cua HOM NAY tu file (muc cua ngay truoc da bi bo). */
+    /** Nap lai danh sach tu file (ma qua 20 gio da bi bo). */
     private fun reloadScanList() {
         val rows = ScanDayListStore.load(this).filter { searchQuery.isEmpty() || matchesSearch(it) }
         scanListAdapter.setNotifyOnChange(false)
@@ -469,7 +469,7 @@ class CameraActivity : AppCompatActivity() {
         updateSearchStatus()
     }
 
-    /** Copy toan bo ma trong danh sach hom nay (moi nhat truoc nhu danh sach tren man hinh, moi ma 1 dong) vao clipboard. */
+    /** Copy toan bo ma trong danh sach (moi nhat truoc nhu danh sach tren man hinh, moi ma 1 dong) vao clipboard. */
     private fun copyAllCodes() {
         val rows = ScanDayListStore.load(this)
         if (rows.isEmpty()) {
@@ -485,7 +485,7 @@ class CameraActivity : AppCompatActivity() {
     private fun matchesSearch(row: ScanDayListStore.Row): Boolean =
         row.content.contains(searchQuery, ignoreCase = true)
 
-    /** Bam "Tim": loc danh sach hom nay theo ma da dan. O trong = hien lai tat ca. */
+    /** Bam "Tim": loc danh sach theo ma da dan. O trong = hien lai tat ca. */
     private fun runSearch() {
         searchQuery = searchInput.text?.toString()?.trim().orEmpty()
         val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
@@ -503,18 +503,20 @@ class CameraActivity : AppCompatActivity() {
         }
     }
 
-    /** Qua 0h thi tu lam moi danh sach (xoa muc cua ngay hom truoc) ngay ca khi app dang mo. */
-    private val midnightRunnable = object : Runnable {
+    /** Ma nao qua 20 gio thi tu lam moi danh sach ngay ca khi trang dang mo. */
+    private val expiryRunnable = object : Runnable {
         override fun run() {
             reloadScanList()
-            scheduleMidnightReload()
+            scheduleExpiryReload()
         }
     }
 
-    private fun scheduleMidnightReload() {
-        mainHandler.removeCallbacks(midnightRunnable)
-        val delay = ScanDayListStore.startOfTomorrow() - System.currentTimeMillis() + 500L
-        mainHandler.postDelayed(midnightRunnable, delay.coerceAtLeast(1000L))
+    private fun scheduleExpiryReload() {
+        mainHandler.removeCallbacks(expiryRunnable)
+        val now = System.currentTimeMillis()
+        val oldest = ScanDayListStore.load(this).lastOrNull()?.id ?: now
+        val delay = oldest + ScanDayListStore.KEEP_MS - now + 500L
+        mainHandler.postDelayed(expiryRunnable, delay.coerceAtLeast(1000L))
     }
 
     private fun updateRowPhoto(id: Long, photo: String) {
@@ -731,12 +733,12 @@ class CameraActivity : AppCompatActivity() {
         super.onResume()
         scanFeedback.reload() // doi am luong o Cai dat co hieu luc ngay
         reloadScanList()
-        scheduleMidnightReload()
+        scheduleExpiryReload()
         startScanner()
     }
 
     override fun onPause() {
-        mainHandler.removeCallbacks(midnightRunnable)
+        mainHandler.removeCallbacks(expiryRunnable)
         stopScanner()
         super.onPause()
     }

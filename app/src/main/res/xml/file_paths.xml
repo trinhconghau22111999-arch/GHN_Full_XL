@@ -3,5 +3,4 @@
     <files-path name="photos" path="photos/" />
     <cache-path name="update" path="update/" />
     <cache-path name="share" path="share/" />
-    <cache-path name="exports" path="exports/" />
 </paths>

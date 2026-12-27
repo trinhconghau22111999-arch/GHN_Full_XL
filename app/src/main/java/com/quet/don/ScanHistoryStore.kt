@@ -12,11 +12,8 @@ import java.util.Locale
 /**
  * Lưu lại danh sách các mã QR/vạch đã quét được (nội dung + thời điểm).
  *
- * KHÔNG giới hạn số mục mỗi ngày. Vì không giới hạn nên dữ liệu được ghi vào 1 FILE riêng
- * (mỗi mã 1 dòng JSON, chỉ NỐI THÊM vào cuối file - tốn công như nhau dù lịch sử dài bao nhiêu),
- * thay vì nhét cả danh sách vào SharedPreferences như trước (mỗi lần quét phải đọc + ghi lại
- * toàn bộ, và SharedPreferences giữ hết trong RAM - lịch sử càng dài càng chậm). Người dùng có
- * thể bật tự động xoá toàn bộ lịch sử mỗi 1 hoặc 2 ngày (xem [setAutoClearDays]).
+ * Không giới hạn số mục, nhưng mỗi mã chỉ được giữ tối đa 20 giờ. Dữ liệu ghi vào 1 file riêng
+ * (mỗi mã 1 dòng JSON).
  */
 object ScanHistoryStore {
 
@@ -25,15 +22,7 @@ object ScanHistoryStore {
     private const val PREFS_NAME = "scan_history"
     private const val KEY_LEGACY_ENTRIES_JSON = "entries_json" // bản cũ lưu trong SharedPreferences
     private const val KEY_DUPLICATE_LIMIT = "duplicate_limit"
-    private const val KEY_AUTO_CLEAR_DAYS = "auto_clear_days"
-    private const val KEY_LAST_CLEAR_AT = "last_clear_at"
     private const val HISTORY_FILE_NAME = "scan_history.jsonl"
-    private const val DAY_MS = 24L * 60L * 60L * 1000L
-
-    /** Tự động xoá lịch sử: 0 = tắt, 1 = mỗi ngày, 2 = mỗi 2 ngày. */
-    const val AUTO_CLEAR_OFF = 0
-    const val AUTO_CLEAR_EVERY_DAY = 1
-    const val AUTO_CLEAR_EVERY_2_DAYS = 2
 
     private val lock = Any()
 
@@ -52,39 +41,7 @@ object ScanHistoryStore {
             .apply()
     }
 
-    fun getAutoClearDays(context: Context): Int =
-        prefs(context).getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_EVERY_DAY)
-
-    /** Đặt chu kỳ tự xoá (0/1/2 ngày). Bắt đầu đếm từ NGAY LÚC đặt. */
-    fun setAutoClearDays(context: Context, days: Int) = synchronized(lock) {
-        val value = days.coerceIn(AUTO_CLEAR_OFF, AUTO_CLEAR_EVERY_2_DAYS)
-        prefs(context).edit()
-            .putInt(KEY_AUTO_CLEAR_DAYS, value)
-            .putLong(KEY_LAST_CLEAR_AT, System.currentTimeMillis())
-            .apply()
-    }
-
-    /** Xoá toàn bộ lịch sử nếu đã đến hạn theo chu kỳ tự xoá. Không có tác vụ nền nên hàm này
-     *  được gọi mỗi khi quét / mở lịch / bàn phím hiện lên - kết quả với người dùng là như nhau. */
-    fun autoClearIfDue(context: Context) = synchronized(lock) { autoClearIfDueLocked(context) }
-
-    private fun autoClearIfDueLocked(context: Context) {
-        val prefs = prefs(context)
-        val days = prefs.getInt(KEY_AUTO_CLEAR_DAYS, AUTO_CLEAR_EVERY_DAY)
-        if (days <= AUTO_CLEAR_OFF) return
-        val now = System.currentTimeMillis()
-        val last = prefs.getLong(KEY_LAST_CLEAR_AT, 0L)
-        when {
-            last == 0L || now < last -> prefs.edit().putLong(KEY_LAST_CLEAR_AT, now).apply() // mốc chưa có / đồng hồ bị chỉnh lùi
-            now - last >= days * DAY_MS -> {
-                deleteAllLocked(context)
-                prefs.edit().putLong(KEY_LAST_CLEAR_AT, now).apply()
-            }
-        }
-    }
-
     fun addEntry(context: Context, content: String) = synchronized(lock) {
-        autoClearIfDueLocked(context)
         migrateLegacyLocked(context)
         val line = entryToJson(ScanEntry(content, System.currentTimeMillis())) + "\n"
         try {
@@ -95,9 +52,22 @@ object ScanHistoryStore {
 
     /** Mới nhất đứng đầu. */
     fun getEntries(context: Context): List<ScanEntry> = synchronized(lock) {
-        autoClearIfDueLocked(context)
         migrateLegacyLocked(context)
-        readEntriesLocked(context)
+        dropExpiredLocked(context)
+    }
+
+    /** Bỏ các mã quét quá 20 giờ và ghi lại file. Trả về các mã còn lại, mới nhất đứng đầu. */
+    private fun dropExpiredLocked(context: Context): List<ScanEntry> {
+        val all = readEntriesLocked(context)
+        val since = System.currentTimeMillis() - ScanDayListStore.KEEP_MS
+        val kept = all.filter { it.timestampMs >= since }
+        if (kept.size != all.size) {
+            try {
+                historyFile(context).writeText(kept.asReversed().joinToString("") { entryToJson(it) + "\n" }, Charsets.UTF_8)
+            } catch (ignored: Exception) {
+            }
+        }
+        return kept
     }
 
     private fun readEntriesLocked(context: Context): List<ScanEntry> {
@@ -122,7 +92,6 @@ object ScanHistoryStore {
 
     fun clearEntries(context: Context) = synchronized(lock) {
         deleteAllLocked(context)
-        prefs(context).edit().putLong(KEY_LAST_CLEAR_AT, System.currentTimeMillis()).apply()
     }
 
     private fun deleteAllLocked(context: Context) {
