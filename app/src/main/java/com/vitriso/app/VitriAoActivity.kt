@@ -67,11 +67,6 @@ class VitriAoActivity : AppCompatActivity() {
             setOnClickListener { action() }
         }
 
-        val hang = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(4))
-        }
         val nutViTri = Button(this).apply {
             foreground = getDrawable(com.example.goidien.R.drawable.ic_vi_tri) // biểu tượng tâm ngắm
             foregroundGravity = Gravity.CENTER
@@ -81,21 +76,27 @@ class VitriAoActivity : AppCompatActivity() {
             minHeight = 0
             setOnClickListener { veViTri() }
         }
-        hang.addView(nutViTri, LinearLayout.LayoutParams(dp(52), dp(52)))
 
         nutBatTat = nut("") { batTat() }
+        // Hàng nút: bật/tắt thu gọn về bên trái, nút định vị nằm bên phải
+        val hangNut = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        hangNut.addView(nutBatTat, LinearLayout.LayoutParams(0, dp(52), 1f))
+        hangNut.addView(nutViTri, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(6) })
+
         val duoi = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(8))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        duoi.addView(nutBatTat, LinearLayout.LayoutParams(-1, dp(52)))
+        duoi.addView(hangNut, LinearLayout.LayoutParams(-1, -2))
         duoi.addView(
             nut("Mở Tùy chọn nhà phát triển") { moTuyChonNhaPhatTrien() },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
         )
 
         val goc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        goc.addView(hang, LinearLayout.LayoutParams(-1, -2))
         goc.addView(map, LinearLayout.LayoutParams(-1, 0, 1f))
         goc.addView(duoi, LinearLayout.LayoutParams(-1, -2))
         setContentView(goc)
@@ -173,8 +174,8 @@ class VitriAoActivity : AppCompatActivity() {
 
     private fun capNhatNut() {
         val bat = VitriAoService.active
-        nutBatTat.text = if (bat) "ON: đang giả vị trí (bấm để tắt)" else "OFF: bấm để bật"
-        nutBatTat.setBackgroundColor(if (bat) 0xFF1565C0.toInt() else 0xFFD32F2F.toInt()) // ON xanh dương, OFF đỏ
+        nutBatTat.text = if (bat) "Đang mở" else "Đang tắt"
+        nutBatTat.setBackgroundColor(if (bat) 0xFF2E7D32.toInt() else 0xFFD32F2F.toInt()) // ON xanh lá, OFF đỏ
         nutBatTat.setTextColor(0xFFFFFFFF.toInt())
     }
 
