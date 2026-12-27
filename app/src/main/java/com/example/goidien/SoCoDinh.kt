@@ -17,6 +17,11 @@ var Context.tinNhanSan: String
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getString("tin_nhan_san", "") ?: ""
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putString("tin_nhan_san", v).apply()
 
+/** Hiện hai nút Log ảo (0s, 14s) ở trang Gần đây; mặc định tắt. */
+var Context.hienLogAo: Boolean
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("hien_log_ao", false)
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("hien_log_ao", v).apply()
+
 /** Bật/tắt trang bản đồ (Trợ lý GHN); mặc định bật. */
 var Context.batBanDo: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ban_do", true)

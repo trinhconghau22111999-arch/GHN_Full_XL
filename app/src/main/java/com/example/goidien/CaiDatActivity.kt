@@ -89,19 +89,24 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
+        // Thanh gạt: hiện hai nút Log ảo (0s, 14s) ở trang Gần đây; mặc định tắt
         goc.addView(
-            nut(if (goiBaCuoc2) "Log ảo Chặn số: Bật" else "Log ảo Chặn số: Tắt", if (goiBaCuoc2) DO else null) {
-                goiBaCuoc2 = !goiBaCuoc2
-                if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
-                recreate()
-            }, khoang()
-        )
-        goc.addView(
-            nut(if (goiBaCuoc3) "Log ảo 14s: Bật" else "Log ảo 14s: Tắt", if (goiBaCuoc3) DO else null) {
-                goiBaCuoc3 = !goiBaCuoc3
-                if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
-                recreate()
-            }, khoang()
+            android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                background = khungNeon(NEON, NEN_PHIM)
+                setPadding(dp(16), 0, dp(16), 0)
+                addView(chu("Hiện nút Log ảo 0s / 14s", 18f), android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+                addView(android.widget.Switch(this@CaiDatActivity).apply {
+                    isChecked = hienLogAo
+                    thumbTintList = android.content.res.ColorStateList.valueOf(NEON)
+                    trackTintList = android.content.res.ColorStateList.valueOf(
+                        Color.argb(110, Color.red(NEON), Color.green(NEON), Color.blue(NEON))
+                    )
+                    setOnCheckedChangeListener { _, bat -> hienLogAo = bat }
+                })
+            },
+            khoang()
         )
         if (daMoKhoaAn) {
             goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
