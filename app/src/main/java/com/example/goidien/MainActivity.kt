@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         val so = if (::edtSo.isInitialized) edtSo.text.toString().trim() else ""
         if (so.isNotEmpty()) y.putExtra(TroLyGhnActivity.DIEN_SO, so)
         startActivity(y)
-        overridePendingTransition(android.R.anim.slide_in_right, android.R.anim.slide_out_left) // bản đồ vào từ bên phải
+        overridePendingTransition(R.anim.vao_tu_phai, R.anim.ra_ben_trai) // bản đồ vào từ bên phải
     }
 
     private companion object {
