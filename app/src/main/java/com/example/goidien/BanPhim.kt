@@ -88,7 +88,7 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
             ColorStateList.valueOf(Color.argb(70, 255, 255, 255)),
             GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                if (context.mauDaChon == 0) {
+                if (context.mauDaChon == 0 || CAC_MAU[context.mauDaChon].nutXanhLa) {
                     intArrayOf(if (i == 0) Color.rgb(0, 200, 83) else Color.rgb(0, 137, 123), mau)
                 } else {
                     intArrayOf(toi(mau, 1.0f), toi(mau, 0.75f))
@@ -109,7 +109,7 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
     }
 
     val chinh = CAC_MAU[mauDaChon].nut
-    val macDinh = mauDaChon == 0
+    val macDinh = mauDaChon == 0 || CAC_MAU[mauDaChon].nutXanhLa
     addView(nua(0, if (macDinh) Color.rgb(0, 184, 212) else toi(chinh, 0.85f)), LinearLayout.LayoutParams(0, -1, 7f))
     if (soSim >= 2) addView(nua(1, if (macDinh) Color.rgb(0, 96, 110) else toi(chinh, 0.55f)), LinearLayout.LayoutParams(0, -1, 5f))
 }
