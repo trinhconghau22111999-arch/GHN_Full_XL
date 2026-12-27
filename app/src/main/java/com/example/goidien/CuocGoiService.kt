@@ -101,7 +101,9 @@ class CuocGoiService : InCallService() {
         }
         // không giữ lại cuộc vừa kết thúc hoặc cuộc đang ngắt, để màn gọi biết là đã hết
         cuocGoi = calls.lastOrNull { it != call && it.state != Call.STATE_DISCONNECTED && it.state != Call.STATE_DISCONNECTING }
-        if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
+        // Luôn gỡ thông báo của cuộc vừa hết; còn cuộc khác thì hiện lại đúng cuộc đó
+        getSystemService(NotificationManager::class.java).cancel(1)
+        baoHieu()
         veThanh()
         capNhat?.invoke()
     }
@@ -116,6 +118,10 @@ class CuocGoiService : InCallService() {
     @Suppress("DEPRECATION")
     private fun baoHieu() {
         val call = cuocGoi ?: return
+        if (call.state == Call.STATE_DISCONNECTING || call.state == Call.STATE_DISCONNECTED) {
+            getSystemService(NotificationManager::class.java).cancel(1)
+            return
+        }
         val dangDo = call.state == Call.STATE_RINGING
         val kenh = if (dangDo) "den" else "dang_goi"
         val nm = getSystemService(NotificationManager::class.java)
@@ -131,7 +137,7 @@ class CuocGoiService : InCallService() {
             .setContentTitle(if (dangDo) "Cuộc gọi đến" else "Đang trong cuộc gọi")
             .setContentText(soHien(call) ?: "Số ẩn")
             .setCategory(Notification.CATEGORY_CALL)
-            .setOngoing(true)
+            .setOngoing(false) // cho phép vuốt ngang để ẩn
             .setContentIntent(mo)
         if (dangDo) tb.setFullScreenIntent(mo, true)
         else tb.addAction(

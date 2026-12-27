@@ -427,6 +427,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Không còn cuộc gọi nào thì gỡ thông báo cuộc gọi còn treo
+        if (CuocGoiService.cuocGoi == null) getSystemService(android.app.NotificationManager::class.java).cancel(1)
         capNhatNutLogAo()
         if (daDungMa != maGiaoDien()) {
             window.decorView.post { recreate() } // vừa đổi nền hoặc màu trong Cài đặt; đợi quay về xong mới vẽ lại

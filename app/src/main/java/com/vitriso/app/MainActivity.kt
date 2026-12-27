@@ -589,6 +589,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Dọn thông báo cuộc gọi bị kẹt: cuộc gọi đã kết thúc mà thông báo "Cuộc gọi đến" / "Đang gọi" còn treo. */
     private fun clearStaleCallNotifications() {
+        if (com.example.goidien.CuocGoiService.cuocGoi == null)
+            getSystemService(android.app.NotificationManager::class.java).cancel(1)
     }
 
     override fun onPause() {
