@@ -34,6 +34,7 @@ class VitriAoActivity : AppCompatActivity() {
     private lateinit var map: MapView
     private lateinit var marker: Marker
     private lateinit var nutBatTat: Button
+    private var daChon = false // người dùng đã tự chọn điểm trong phiên này
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,10 +42,12 @@ class VitriAoActivity : AppCompatActivity() {
             "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_full)"
 
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val lat = intent.getDoubleExtra(LAT, Double.NaN).takeIf { !it.isNaN() }
-            ?: prefs.getString("lat", null)?.toDoubleOrNull() ?: MAC_DINH_LAT
-        val lng = intent.getDoubleExtra(LNG, Double.NaN).takeIf { !it.isNaN() }
-            ?: prefs.getString("lng", null)?.toDoubleOrNull() ?: MAC_DINH_LNG
+        val luuLat = prefs.getString("lat", null)?.toDoubleOrNull()
+        val luuLng = prefs.getString("lng", null)?.toDoubleOrNull()
+        val coLuu = luuLat != null && luuLng != null
+        // Đã có điểm được chọn trước đó thì dùng lại; chưa có thì tạm hiện tâm bản đồ rồi lấy vị trí thật
+        val lat = luuLat ?: intent.getDoubleExtra(LAT, Double.NaN).takeIf { !it.isNaN() } ?: MAC_DINH_LAT
+        val lng = luuLng ?: intent.getDoubleExtra(LNG, Double.NaN).takeIf { !it.isNaN() } ?: MAC_DINH_LNG
         val start = GeoPoint(lat, lng)
 
         map = MapView(this).apply {
@@ -55,11 +58,12 @@ class VitriAoActivity : AppCompatActivity() {
         }
         marker = Marker(map).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) }
         map.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-            override fun singleTapConfirmedHelper(p: GeoPoint): Boolean { chon(p); return true }
+            override fun singleTapConfirmedHelper(p: GeoPoint): Boolean { chonVaLuu(p); return true }
             override fun longPressHelper(p: GeoPoint) = false
         }))
         map.overlays.add(marker)
         chon(start)
+        if (!coLuu) layViTriThat()
 
         fun nut(text: String, action: () -> Unit) = Button(this).apply {
             this.text = text
@@ -103,6 +107,50 @@ class VitriAoActivity : AppCompatActivity() {
         capNhatNut()
     }
 
+    /** Người dùng chọn một điểm: ghi nhớ làm vị trí ảo; nếu đang bật thì đổi ngay sang điểm mới. */
+    private fun chonVaLuu(p: GeoPoint) {
+        daChon = true
+        chon(p)
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString("lat", p.latitude.toString())
+            .putString("lng", p.longitude.toString())
+            .apply()
+        if (VitriAoService.active) {
+            startForegroundService(
+                Intent(this, VitriAoService::class.java)
+                    .putExtra("lat", p.latitude)
+                    .putExtra("lng", p.longitude)
+            )
+        }
+    }
+
+    /** Lần đầu chưa có điểm đã chọn: lấy vị trí thật hiện tại làm vị trí ảo ban đầu và ghi nhớ. */
+    @SuppressLint("MissingPermission")
+    private fun layViTriThat() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 3
+            )
+            return
+        }
+        LocationServices.getFusedLocationProviderClient(this).lastLocation
+            .addOnSuccessListener { loc ->
+                // Chỉ dùng vị trí thật nếu người dùng chưa tự chọn điểm nào trong lúc chờ
+                if (loc != null && !daChon) {
+                    val p = GeoPoint(loc.latitude, loc.longitude)
+                    chonVaLuu(p)
+                    map.controller.animateTo(p)
+                }
+            }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 3 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            layViTriThat()
+        }
+    }
+
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun chon(p: GeoPoint) {
@@ -138,7 +186,11 @@ class VitriAoActivity : AppCompatActivity() {
         }
         LocationServices.getFusedLocationProviderClient(this).lastLocation
             .addOnSuccessListener { loc ->
-                if (loc != null) diDen(GeoPoint(loc.latitude, loc.longitude))
+                if (loc != null) {
+                    val p = GeoPoint(loc.latitude, loc.longitude)
+                    chonVaLuu(p)
+                    map.controller.animateTo(p)
+                }
                 else toast("Chưa có vị trí hiện tại, hãy bật GPS")
             }
     }
