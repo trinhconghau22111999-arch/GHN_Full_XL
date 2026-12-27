@@ -16,16 +16,17 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
 
-/** Ghi chú bằng giọng nói cho từng số (vd: đọc lại địa chỉ nhà); mỗi số chỉ giữ bản cuối. */
+/** Ghi chú bằng giọng nói cho từng số (vd: đọc lại địa chỉ nhà); mỗi số giữ được nhiều bản. */
 var Context.batGhiChu: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ghi_chu", true)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("bat_ghi_chu", v).apply()
@@ -35,9 +36,25 @@ fun khoaGhiChu(so: String): String {
     return if (s.startsWith("+84")) "0" + s.substring(3) else s
 }
 
-private fun Context.tepGhiChu(so: String) = File(File(filesDir, "ghi_chu"), "${khoaGhiChu(so)}.m4a")
+private fun Context.thuMucGhiChu() = File(filesDir, "ghi_chu")
 
-fun Context.coGhiChu(so: String) = khoaGhiChu(so).isNotEmpty() && tepGhiChu(so).exists()
+/** Bản đầu là "số.m4a" (giữ nguyên bản ghi cũ), các bản sau là "số_2.m4a", "số_3.m4a"... */
+private fun Context.dsGhiChu(so: String): List<Pair<Int, File>> {
+    val khoa = khoaGhiChu(so)
+    if (khoa.isEmpty()) return emptyList()
+    val mau = Regex(Regex.escape(khoa) + "(?:_(\\d+))?\\.m4a")
+    return thuMucGhiChu().listFiles().orEmpty().mapNotNull { f ->
+        mau.matchEntire(f.name)?.let { (it.groupValues[1].toIntOrNull() ?: 1) to f }
+    }.sortedBy { it.first }
+}
+
+private fun Context.tepMoi(so: String): File {
+    val stt = (dsGhiChu(so).lastOrNull()?.first ?: 0) + 1
+    val duoi = if (stt == 1) "" else "_$stt"
+    return File(thuMucGhiChu(), "${khoaGhiChu(so)}$duoi.m4a")
+}
+
+fun Context.coGhiChu(so: String) = dsGhiChu(so).isNotEmpty()
 
 fun Context.moGhiChu(so: String) {
     if (khoaGhiChu(so).isEmpty()) return
@@ -51,12 +68,16 @@ fun Context.khungNut() = android.graphics.drawable.GradientDrawable().apply {
     cornerRadius = dp(12).toFloat()
 }
 
-/** Khung nhỏ: đang ghi thì có nút Lưu; đã có bản ghi thì chạm để nghe, giữ 1 giây để ghi mới. */
+/** Khung nhỏ: mỗi bản ghi một ô (chạm để nghe, "Xoá" bản đó), dấu "+" để ghi thêm; đang ghi thì có nút Lưu. */
 class GhiChuActivity : Activity() {
     private lateinit var so: String
     private lateinit var khung: TextView
     private lateinit var nutLuu: Button
-    private lateinit var nutXoa: TextView
+    private lateinit var danhSach: LinearLayout
+    private lateinit var cuon: ScrollView
+    private lateinit var nutThem: TextView
+    private var oDangPhat: TextView? = null
+    private var chuCu: CharSequence = ""
     private var may: MediaRecorder? = null
     private var phat: MediaPlayer? = null
     private var batDau = 0L
@@ -71,14 +92,6 @@ class GhiChuActivity : Activity() {
             tay.postDelayed(this, 500)
         }
     }
-    private val giuLau = Runnable {
-        daGiu = true
-        khung.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        xinGhi()
-    }
-    private var daGiu = false
-
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         so = intent.getStringExtra("so").orEmpty()
@@ -93,35 +106,44 @@ class GhiChuActivity : Activity() {
             minHeight = dp(96)
         }
         nutLuu = nut("Lưu", NEON) { luu() }
+        danhSach = cot()
+        // Nhiều bản ghi thì vuốt để xem, khung không cao quá nửa màn hình
+        cuon = object : ScrollView(this) {
+            override fun onMeasure(rong: Int, cao: Int) {
+                val toiDa = (resources.displayMetrics.heightPixels * 0.5f).toInt()
+                super.onMeasure(rong, View.MeasureSpec.makeMeasureSpec(toiDa, View.MeasureSpec.AT_MOST))
+            }
+        }
+        cuon.addView(danhSach)
+        nutThem = chu("+", 30f).apply {
+            gravity = Gravity.CENTER
+            setTextColor(NEON)
+            background = khungNeon(NEON, Color.TRANSPARENT, 14)
+            contentDescription = "Ghi thêm bản mới"
+            setOnClickListener { xinGhi() }
+        }
         val goc = cot().apply {
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            // Trái: chữ "Xoá" (có hỏi lại). Phải: × đóng khung
-            nutXoa = chu("Xoá", 17f).apply {
-                setTextColor(DO)
-                gravity = Gravity.CENTER
-                setPadding(0, 0, 0, 0)
-                contentDescription = "Xoá bản ghi"
-                setOnClickListener { hoiXoa() }
-            }
             val nutDong = chu("✕", 22f).apply {
                 setTextColor(CHU)
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, 0)
                 contentDescription = "Đóng"
                 setOnClickListener {
-                    dungGhi() // đang ghi mà đóng thì bỏ bản đang ghi, bản cũ còn nguyên
+                    dungGhi() // đang ghi mà đóng thì bỏ bản đang ghi, các bản cũ còn nguyên
                     finish()
                 }
             }
-            addView(android.widget.FrameLayout(this@GhiChuActivity).apply {
+            addView(FrameLayout(this@GhiChuActivity).apply {
                 addView(chu("Ghi chú • $so", 16f).apply { setTextColor(NEON) },
-                    android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+                    FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
                         leftMargin = dp(48)
                         rightMargin = dp(48)
                     })
-                addView(nutXoa, android.widget.FrameLayout.LayoutParams(dp(48), dp(40), Gravity.START or Gravity.CENTER_VERTICAL))
-                addView(nutDong, android.widget.FrameLayout.LayoutParams(dp(48), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
+                addView(nutDong, FrameLayout.LayoutParams(dp(48), dp(40), Gravity.END or Gravity.CENTER_VERTICAL))
             }, -1, -2)
+            addView(cuon, -1, -2)
+            addView(nutThem, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
             addView(khung, -1, -2)
             addView(nutLuu, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         }
@@ -129,43 +151,55 @@ class GhiChuActivity : Activity() {
         window.setBackgroundDrawable(khungNeon(NEON, NEN_PHIM, 18))
         window.setLayout(dp(300), WindowManager.LayoutParams.WRAP_CONTENT)
 
-        khung.setOnTouchListener { _, e ->
-            if (may == null && coGhiChu(so)) {
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        daGiu = false
-                        tay.postDelayed(giuLau, 1000)
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        tay.removeCallbacks(giuLau)
-                        if (!daGiu) ngheHoacDung()
-                    }
-                    MotionEvent.ACTION_CANCEL -> tay.removeCallbacks(giuLau)
-                }
-            }
-            true
-        }
-
         if (coGhiChu(so)) cheDoNghe() else xinGhi()
     }
 
     private fun cheDoNghe() {
+        khung.visibility = View.GONE
         nutLuu.visibility = View.GONE
-        nutXoa.visibility = View.VISIBLE
+        cuon.visibility = View.VISIBLE
+        nutThem.visibility = View.VISIBLE
         setFinishOnTouchOutside(true)
-        khung.text = "▶ Chạm để nghe\nGiữ 1 giây để ghi bản mới"
+        veDanhSach()
     }
 
-    private fun hoiXoa() {
-        tay.removeCallbacks(giuLau)
+    private fun veDanhSach() {
+        danhSach.removeAllViews()
+        oDangPhat = null
+        dsGhiChu(so).forEachIndexed { i, (_, tep) ->
+            val ten = "Bản ghi ${i + 1}"
+            val chuO = chu("▶ $ten\nChạm để nghe", 17f).apply {
+                gravity = Gravity.CENTER
+                setTextColor(CHU)
+                minHeight = dp(76)
+                setPadding(dp(52), dp(8), dp(52), dp(8))
+                setOnClickListener { ngheHoacDung(this, tep) }
+            }
+            // Chữ "Xoá" nằm trong ô, góc trên bên trái
+            val xoa = chu("Xoá", 16f).apply {
+                setTextColor(DO)
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, 0)
+                contentDescription = "Xoá $ten"
+                setOnClickListener { hoiXoa(ten, tep) }
+            }
+            val o = FrameLayout(this).apply {
+                background = khungNeon(NEON, Color.TRANSPARENT, 14)
+                addView(chuO, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+                addView(xoa, FrameLayout.LayoutParams(dp(52), dp(40), Gravity.START or Gravity.TOP))
+            }
+            danhSach.addView(o, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+    }
+
+    private fun hoiXoa(ten: String, tep: File) {
         dungNghe()
-        cheDoNghe()
         android.app.AlertDialog.Builder(this)
-            .setTitle("Xoá bản ghi?")
-            .setMessage("Bản ghi chú của $so sẽ bị xoá, không lấy lại được.")
+            .setTitle("Xoá ${ten.lowercase()}?")
+            .setMessage("$ten của $so sẽ bị xoá, không lấy lại được.")
             .setPositiveButton("Xoá") { _, _ ->
-                bao(if (tepGhiChu(so).delete()) "Đã xoá bản ghi" else "Không xoá được bản ghi")
-                finish()
+                bao(if (tep.delete()) "Đã xoá bản ghi" else "Không xoá được bản ghi")
+                if (coGhiChu(so)) veDanhSach() else finish()
             }
             .setNegativeButton("Không", null)
             .show()
@@ -173,10 +207,12 @@ class GhiChuActivity : Activity() {
 
     private fun xinGhi() {
         dungNghe()
-        nutXoa.visibility = View.INVISIBLE // đang ghi thì không xoá
+        cuon.visibility = View.GONE
+        nutThem.visibility = View.GONE
+        khung.visibility = View.VISIBLE
+        nutLuu.visibility = View.GONE
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             khung.text = "Cần quyền Micrô để ghi âm"
-            nutLuu.visibility = View.GONE
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
         } else {
             ghi()
@@ -188,7 +224,7 @@ class GhiChuActivity : Activity() {
         if (kq.firstOrNull() == PackageManager.PERMISSION_GRANTED) ghi()
         else {
             bao("Chưa có quyền Micrô nên không ghi được")
-            finish()
+            thoiGhi()
         }
     }
 
@@ -209,7 +245,7 @@ class GhiChuActivity : Activity() {
         } catch (_: Exception) {
             m.release()
             bao("Không ghi âm được (micrô đang bận?)")
-            finish()
+            thoiGhi()
             return
         }
         may = m
@@ -236,30 +272,32 @@ class GhiChuActivity : Activity() {
         }
     }
 
+    /** Không ghi được: còn bản cũ thì quay lại danh sách, chưa có gì thì đóng. */
+    private fun thoiGhi() {
+        if (coGhiChu(so)) cheDoNghe() else finish()
+    }
+
     private fun luu() {
         if (!dungGhi()) {
             bao("Bản ghi quá ngắn, chưa lưu")
-            finish()
+            thoiGhi()
             return
         }
-        val dich = tepGhiChu(so)
+        val dich = tepMoi(so)
         dich.parentFile?.mkdirs()
-        // Đổi tên đè lên: bản cũ chỉ mất khi bản mới đã ghi xong
         bao(if (tam.renameTo(dich)) "Đã lưu ghi chú" else "Không lưu được ghi chú")
-        finish()
+        thoiGhi()
     }
 
-    private fun ngheHoacDung() {
-        if (phat != null) {
-            dungNghe()
-            cheDoNghe()
-            return
-        }
+    private fun ngheHoacDung(o: TextView, tep: File) {
+        val dungLai = oDangPhat === o
+        dungNghe()
+        if (dungLai) return
         val p = MediaPlayer()
         try {
-            p.setDataSource(tepGhiChu(so).path)
+            p.setDataSource(tep.path)
             p.prepare()
-            p.setOnCompletionListener { dungNghe(); cheDoNghe() }
+            p.setOnCompletionListener { dungNghe() }
             p.start()
         } catch (_: Exception) {
             p.release()
@@ -267,26 +305,23 @@ class GhiChuActivity : Activity() {
             return
         }
         phat = p
-        khung.text = "■ Đang phát (${DateUtils.formatElapsedTime(p.duration / 1000L)})\nChạm để dừng"
+        oDangPhat = o
+        chuCu = o.text
+        o.text = "■ Đang phát (${DateUtils.formatElapsedTime(p.duration / 1000L)})\nChạm để dừng"
     }
 
     private fun dungNghe() {
         phat?.release()
         phat = null
+        oDangPhat?.text = chuCu
+        oDangPhat = null
     }
 
     override fun onStop() {
         super.onStop()
-        tay.removeCallbacks(giuLau)
         dungNghe()
-        // Rời khung khi đang ghi: số chưa có bản nào thì lưu luôn, có rồi thì giữ bản cũ
-        if (may != null) {
-            if (!coGhiChu(so)) luu() else {
-                dungGhi()
-                bao("Chưa bấm Lưu nên vẫn giữ bản ghi cũ")
-                finish()
-            }
-        }
+        // Rời khung khi đang ghi: lưu thành bản mới, không đè bản nào
+        if (may != null) luu()
     }
 
     override fun onDestroy() {
