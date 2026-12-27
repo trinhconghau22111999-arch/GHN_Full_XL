@@ -103,6 +103,9 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
                 text = "${i + 1}"
                 textSize = 13f
                 setTextColor(Color.WHITE)
+                // Hạ xuống 1 dòng và dời sang trái 1 ký tự (không làm xê dịch icon gọi)
+                translationY = lineHeight.toFloat()
+                translationX = -paint.measureText(text.toString())
             }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(20) })
         }
         setOnClickListener { PhanHoi.nutGoi(context); goi(i) }
