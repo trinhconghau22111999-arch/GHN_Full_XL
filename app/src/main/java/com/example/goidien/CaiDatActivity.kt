@@ -89,6 +89,20 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
+        goc.addView(
+            nut(if (goiBaCuoc2) "Log ảo Chặn số: Bật" else "Log ảo Chặn số: Tắt", if (goiBaCuoc2) DO else null) {
+                goiBaCuoc2 = !goiBaCuoc2
+                if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
+                recreate()
+            }, khoang()
+        )
+        goc.addView(
+            nut(if (goiBaCuoc3) "Log ảo 14s: Bật" else "Log ảo 14s: Tắt", if (goiBaCuoc3) DO else null) {
+                goiBaCuoc3 = !goiBaCuoc3
+                if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
+                recreate()
+            }, khoang()
+        )
         // Thanh gạt: hiện hai nút Log ảo (0s, 14s) ở trang Gần đây; mặc định tắt
         goc.addView(
             android.widget.LinearLayout(this).apply {
