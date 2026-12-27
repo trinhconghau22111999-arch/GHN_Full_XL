@@ -106,12 +106,13 @@
             </intent-filter>
         </service>
 
-        <!-- Trợ lý GHN: mở từ trang Gần đây bằng cách vuốt sang phải -->
+        <!-- Trợ lý GHN: mở từ trang Gần đây bằng cách vuốt sang phải.
+             singleTop để nằm chung tác vụ với trang gọi, nhờ đó hiệu ứng trượt từ trái có tác dụng. -->
         <activity
             android:name="com.vitriso.app.MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:exported="false"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.ViTriSo"
             android:windowSoftInputMode="adjustResize" />
         <activity
