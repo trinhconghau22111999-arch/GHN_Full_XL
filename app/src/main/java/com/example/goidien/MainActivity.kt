@@ -384,7 +384,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (daDungMa != maGiaoDien()) {
-            recreate() // vừa đổi nền hoặc màu trong Cài đặt
+            window.decorView.post { recreate() } // vừa đổi nền hoặc màu trong Cài đặt; đợi quay về xong mới vẽ lại
             return
         }
         veNutGoi()

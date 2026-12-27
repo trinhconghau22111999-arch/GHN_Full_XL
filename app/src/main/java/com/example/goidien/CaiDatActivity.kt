@@ -46,6 +46,16 @@ class CaiDatActivity : Activity() {
 
     private var cuon: ScrollView? = null
 
+    /** Back luôn về trang Gần đây, kể cả khi trang đó đã bị hệ thống đóng lúc đang chỉnh cài đặt. */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        finish()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         cuon?.let { outState.putInt(KHOA_VI_TRI_CUON, it.scrollY) }
