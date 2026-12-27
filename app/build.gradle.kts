@@ -40,6 +40,8 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("androidx.viewpager:viewpager:1.0.0")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")

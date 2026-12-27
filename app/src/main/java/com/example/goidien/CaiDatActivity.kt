@@ -140,6 +140,9 @@ class CaiDatActivity : Activity() {
             tinNhanSan = oTin.text.toString().trim()
             Toast.makeText(this, if (tinNhanSan.isEmpty()) "Đã xoá tin soạn sẵn" else "Đã lưu tin soạn sẵn", Toast.LENGTH_SHORT).show()
         }, khoang())
+        goc.addView(nut("Quét đơn hàng") {
+            startActivity(android.content.Intent(this, com.quet.don.CameraActivity::class.java))
+        }, khoang())
         cuon = ScrollView(this).apply { addView(goc) }
         setContentView(cuon)
         // Đổi cài đặt xong màn hình được dựng lại: giữ nguyên vị trí cuộn, không kéo lên đầu
