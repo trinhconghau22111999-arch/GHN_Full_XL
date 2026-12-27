@@ -1,16 +1,17 @@
 package com.vitriso.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.gms.location.LocationServices
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
@@ -32,7 +33,6 @@ class VitriAoActivity : AppCompatActivity() {
 
     private lateinit var map: MapView
     private lateinit var marker: Marker
-    private lateinit var input: EditText
     private lateinit var nutBatTat: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +47,6 @@ class VitriAoActivity : AppCompatActivity() {
             ?: prefs.getString("lng", null)?.toDoubleOrNull() ?: MAC_DINH_LNG
         val start = GeoPoint(lat, lng)
 
-        input = EditText(this).apply { hint = "Vĩ độ, kinh độ"; setSingleLine() }
         map = MapView(this).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
@@ -73,9 +72,16 @@ class VitriAoActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(4))
         }
-        hang.addView(nut("←") { finish() }, LinearLayout.LayoutParams(-2, -2))
-        hang.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
-        hang.addView(nut("Đặt") { tuNhap() }, LinearLayout.LayoutParams(-2, -2))
+        val nutViTri = Button(this).apply {
+            foreground = getDrawable(com.example.goidien.R.drawable.ic_vi_tri) // biểu tượng tâm ngắm
+            foregroundGravity = Gravity.CENTER
+            contentDescription = "Về vị trí đang đặt"
+            setPadding(0, 0, 0, 0)
+            minWidth = 0
+            minHeight = 0
+            setOnClickListener { veViTri() }
+        }
+        hang.addView(nutViTri, LinearLayout.LayoutParams(dp(52), dp(52)))
 
         nutBatTat = nut("") { batTat() }
         val duoi = LinearLayout(this).apply {
@@ -100,23 +106,7 @@ class VitriAoActivity : AppCompatActivity() {
 
     private fun chon(p: GeoPoint) {
         marker.position = p
-        input.setText("${p.latitude}, ${p.longitude}")
         map.invalidate()
-    }
-
-    private fun doiNhap(): GeoPoint? {
-        val v = input.text.toString().split(",").mapNotNull { it.trim().toDoubleOrNull() }
-        if (v.size != 2 || v[0] !in -90.0..90.0 || v[1] !in -180.0..180.0) {
-            toast("Tọa độ không hợp lệ")
-            return null
-        }
-        return GeoPoint(v[0], v[1])
-    }
-
-    private fun tuNhap() {
-        val p = doiNhap() ?: return
-        chon(p)
-        map.controller.animateTo(p)
     }
 
     private fun batTat() {
@@ -126,6 +116,35 @@ class VitriAoActivity : AppCompatActivity() {
         } else {
             batDau()
         }
+    }
+
+    /** Về vị trí đang đặt: VT Ảo đang bật thì về điểm ảo đang chạy; đang tắt thì lấy vị trí thật hiện tại. */
+    @SuppressLint("MissingPermission")
+    private fun veViTri() {
+        if (VitriAoService.active) {
+            val pr = getSharedPreferences(PREFS, MODE_PRIVATE)
+            val lat = pr.getString("lat", null)?.toDoubleOrNull()
+            val lng = pr.getString("lng", null)?.toDoubleOrNull()
+            if (lat != null && lng != null) diDen(GeoPoint(lat, lng))
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 2
+            )
+            toast("Cấp quyền vị trí rồi bấm lại")
+            return
+        }
+        LocationServices.getFusedLocationProviderClient(this).lastLocation
+            .addOnSuccessListener { loc ->
+                if (loc != null) diDen(GeoPoint(loc.latitude, loc.longitude))
+                else toast("Chưa có vị trí hiện tại, hãy bật GPS")
+            }
+    }
+
+    private fun diDen(p: GeoPoint) {
+        chon(p)
+        map.controller.animateTo(p)
     }
 
     private fun batDau() {
@@ -139,8 +158,7 @@ class VitriAoActivity : AppCompatActivity() {
             toast("Cấp quyền xong hãy bấm lại")
             return
         }
-        val p = doiNhap() ?: return
-        chon(p)
+        val p = GeoPoint(marker.position.latitude, marker.position.longitude)
         map.controller.animateTo(p)
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putString("lat", p.latitude.toString())
@@ -156,7 +174,7 @@ class VitriAoActivity : AppCompatActivity() {
     private fun capNhatNut() {
         val bat = VitriAoService.active
         nutBatTat.text = if (bat) "ON: đang giả vị trí (bấm để tắt)" else "OFF: bấm để bật"
-        nutBatTat.setBackgroundColor(if (bat) 0xFF2E7D32.toInt() else 0xFF757575.toInt())
+        nutBatTat.setBackgroundColor(if (bat) 0xFF1565C0.toInt() else 0xFFD32F2F.toInt()) // ON xanh dương, OFF đỏ
         nutBatTat.setTextColor(0xFFFFFFFF.toInt())
     }
 
