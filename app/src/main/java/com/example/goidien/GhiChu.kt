@@ -44,10 +44,10 @@ fun Context.moGhiChu(so: String) {
     startActivity(Intent(this, GhiChuActivity::class.java).putExtra("so", so))
 }
 
-/** Khung đỏ bo bốn góc quanh nút cây bút, để thấy rõ vùng bấm. */
+/** Khung màu chủ đạo bo bốn góc quanh nút cây bút, để thấy rõ vùng bấm. */
 fun Context.khungNut() = android.graphics.drawable.GradientDrawable().apply {
     setColor(Color.TRANSPARENT)
-    setStroke(dp(2), Color.rgb(255, 45, 45))
+    setStroke(dp(1), NEON)
     cornerRadius = dp(12).toFloat()
 }
 

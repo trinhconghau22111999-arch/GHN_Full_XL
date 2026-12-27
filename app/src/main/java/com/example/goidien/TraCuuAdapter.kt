@@ -89,7 +89,7 @@ class TraCuuAdapter(private val ctx: Context) : BaseAdapter() {
             if (ctx.batGhiChu && ctx.coGhiChu(l.so)) {
                 val but = ImageButton(ctx).apply {
                     setImageResource(R.drawable.ic_but)
-                    setColorFilter(Color.rgb(255, 179, 0))
+                    setColorFilter(CHU)
                     contentDescription = "Mở bản ghi"
                     background = ctx.khungNut()
                     isFocusable = false
