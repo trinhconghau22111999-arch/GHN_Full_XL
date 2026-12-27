@@ -10,11 +10,14 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.telecom.Call
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Chronometer
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.abs
 
 /** Nút "Kết thúc" trên thông báo. */
 class KetThucReceiver : BroadcastReceiver() {
@@ -27,6 +30,7 @@ class KetThucReceiver : BroadcastReceiver() {
 class ThanhNoi(private val ctx: Context) {
 
     private var thanh: View? = null
+    private var anCuoc: Call? = null // cuộc đã bị vuốt ẩn: không hiện lại cho đến khi cuộc khác
 
     fun an() {
         thanh?.let { ctx.getSystemService(WindowManager::class.java).removeView(it) }
@@ -34,6 +38,7 @@ class ThanhNoi(private val ctx: Context) {
     }
 
     fun hien(call: Call) {
+        if (call === anCuoc) return // đã vuốt ẩn cho cuộc này
         an() // vẽ lại theo trạng thái mới
         if (!Settings.canDrawOverlays(ctx)) return
 
@@ -83,6 +88,42 @@ class ThanhNoi(private val ctx: Context) {
                 ctx.startActivity(
                     Intent(ctx, GoiActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
+            }
+        }
+        // Vuốt ngang trên thanh để ẩn; chạm ngắn vẫn là quay lại trang gọi
+        val nguongCham = ViewConfiguration.get(ctx).scaledTouchSlop
+        var xDau = 0f
+        var yDau = 0f
+        var dangVuot = false
+        moi.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    xDau = e.rawX
+                    yDau = e.rawY
+                    dangVuot = false
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - xDau
+                    val dy = e.rawY - yDau
+                    if (!dangVuot && abs(dx) > nguongCham && abs(dx) > abs(dy) * 2) dangVuot = true
+                    if (dangVuot) v.translationX = dx
+                    dangVuot
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (!dangVuot) return@setOnTouchListener false
+                    dangVuot = false
+                    val dich = v.translationX
+                    if (e.actionMasked == MotionEvent.ACTION_UP && abs(dich) > v.width / 3f) {
+                        anCuoc = call
+                        val ra = if (dich < 0) -v.width.toFloat() else v.width.toFloat()
+                        v.animate().translationX(ra).setDuration(150).withEndAction { an() }.start()
+                    } else {
+                        v.animate().translationX(0f).setDuration(150).start()
+                    }
+                    true
+                }
+                else -> false
             }
         }
         val viTri = WindowManager.LayoutParams(
