@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var infoRow: LinearLayout
     private lateinit var btnZoom: Button
     private lateinit var btnViTri: Button
+    private lateinit var btnVtAo: Button
     private lateinit var btnFullMap: Button
     /** Bản đồ đang full màn hình (ẩn thanh tìm số và bảng thông tin). */
     private var fullMap = false
@@ -228,11 +229,21 @@ class MainActivity : AppCompatActivity() {
         placeTopButtons()
     }
 
+    /** Mở trang vị trí ảo, mang tâm bản đồ hiện tại sang làm điểm bắt đầu. */
+    private fun moViTriAo() {
+        val c = map.mapCenter
+        startActivity(
+            Intent(this, VitriAoActivity::class.java)
+                .putExtra(VitriAoActivity.LAT, c.latitude)
+                .putExtra(VitriAoActivity.LNG, c.longitude)
+        )
+    }
+
     /** Ô độ phóng và nút vị trí nằm sát mép trên của phần bản đồ nhìn thấy (ngay dưới thanh tìm số). */
     private fun placeTopButtons() {
-        if (!::btnZoom.isInitialized || !::btnViTri.isInitialized) return
+        if (!::btnZoom.isInitialized || !::btnViTri.isInitialized || !::btnVtAo.isInitialized) return
         val tren = (if (fullMap) 0 else topPanel.height) + dp(4)
-        for (nut in listOf(btnZoom, btnViTri)) {
+        for (nut in listOf(btnZoom, btnViTri, btnVtAo)) {
             val lp = nut.layoutParams as? FrameLayout.LayoutParams ?: continue
             if (lp.topMargin != tren) {
                 lp.topMargin = tren
@@ -1101,6 +1112,23 @@ class MainActivity : AppCompatActivity() {
             }
         })
         updateZoomLabel()
+
+        // Nút VT Ảo: giữa hàng trên cùng, mở trang vị trí ảo
+        btnVtAo = Button(this)
+        btnVtAo.text = "VT Ảo"
+        btnVtAo.isAllCaps = false
+        btnVtAo.textSize = 14f
+        btnVtAo.setPadding(0, 0, 0, 0)
+        btnVtAo.minWidth = 0
+        btnVtAo.minHeight = 0
+        btnVtAo.elevation = dp(6).toFloat()
+        btnVtAo.setOnClickListener { moViTriAo() }
+        root.addView(
+            btnVtAo,
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.CENTER_HORIZONTAL).also {
+                it.topMargin = dp(90)
+            }
+        )
 
         // Trang cho số chưa lưu vị trí
         unsavedPage = LinearLayout(this)

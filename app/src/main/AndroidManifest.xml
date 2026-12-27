@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -176,5 +178,15 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- Trang vị trí ảo (nút VT Ảo trên bản đồ) -->
+        <activity
+            android:name="com.vitriso.app.VitriAoActivity"
+            android:theme="@style/Theme.ViTriSo"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name="com.vitriso.app.VitriAoService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>
