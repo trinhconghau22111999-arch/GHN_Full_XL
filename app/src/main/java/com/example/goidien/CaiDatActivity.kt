@@ -123,7 +123,22 @@ class CaiDatActivity : Activity() {
             khoang()
         )
         if (daMoKhoaAn) {
-            goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            val hangLuonGoi = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+                addView(
+                    android.widget.ImageButton(this@CaiDatActivity).apply {
+                        setImageResource(R.drawable.ic_but)
+                        setColorFilter(NEON)
+                        contentDescription = "Ẩn chức năng này"
+                        background = khungNeon(NEON, NEN_PHIM)
+                        setOnClickListener { hoiMatKhauDeAn() }
+                    },
+                    android.widget.LinearLayout.LayoutParams(dp(44), dp(44))
+                )
+            }
+            goc.addView(hangLuonGoi, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
             val soHienTai = soCoDinh
             goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
             val oSo = EditText(this).apply {
@@ -223,6 +238,21 @@ class CaiDatActivity : Activity() {
 
     /** Hỏi mật khẩu; đúng thì mở khoá và vẽ lại trang để hiện mục "Luôn gọi số". */
     private fun hoiMatKhauAn() {
+        hoiMatKhau("Chức năng ẩn", "Mở") {
+            daMoKhoaAn = true
+            recreate()
+        }
+    }
+
+    /** Bấm icon bút: nhập lại mật khẩu để ẩn mục "Luôn gọi số"; đúng thì ẩn và vẽ lại trang. */
+    private fun hoiMatKhauDeAn() {
+        hoiMatKhau("Ẩn chức năng này", "Ẩn") {
+            daMoKhoaAn = false
+            recreate()
+        }
+    }
+
+    private fun hoiMatKhau(tieuDe: String, nutXacNhan: String, dung: () -> Unit) {
         val oMatKhau = EditText(this).apply {
             hint = "Nhập mật khẩu"
             setHintTextColor(CHU)
@@ -237,13 +267,12 @@ class CaiDatActivity : Activity() {
             addView(oMatKhau, android.widget.FrameLayout.LayoutParams(dp(180), -2))
         }
         AlertDialog.Builder(this)
-            .setTitle("Chức năng ẩn")
+            .setTitle(tieuDe)
             .setView(khungMatKhau)
             .setNegativeButton("Huỷ", null)
-            .setPositiveButton("Mở") { _, _ ->
+            .setPositiveButton(nutXacNhan) { _, _ ->
                 if (oMatKhau.text.toString() == MAT_KHAU_AN) {
-                    daMoKhoaAn = true
-                    recreate()
+                    dung()
                 } else {
                     Toast.makeText(this, "Sai mật khẩu", Toast.LENGTH_SHORT).show()
                 }
