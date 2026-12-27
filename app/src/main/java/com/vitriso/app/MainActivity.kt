@@ -964,22 +964,41 @@ class MainActivity : AppCompatActivity() {
 
 
         // Hàng cuối: Chỉ đường | Tạo chuyến đi | Tất cả | Bàn phím
-        val rowMain = LinearLayout(this)
+        // Mỗi phím rộng theo chữ của nó, phần dư chia đều: khoảng trống trái phải quanh chữ ở mọi phím bằng nhau
+        val rowMain = object : LinearLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                // Máy hẹp hoặc chữ hệ thống to thì thu nhỏ đều cả 4 nhãn cho vừa một hàng
+                val nut = (0 until childCount).mapNotNull { getChildAt(it) as? Button }
+                val cho = View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+                var co = 14
+                while (co > 9) {
+                    nut.forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, co.toFloat()) }
+                    val can = nut.sumOf {
+                        it.paint.measureText(it.text.toString()).toInt() + it.paddingLeft + it.paddingRight + dp(4)
+                    }
+                    if (can <= cho) break
+                    co--
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
         rowMain.orientation = LinearLayout.HORIZONTAL
         btnDirections = btn("Chỉ đường", 1f) { directions() }
         rowMain.addView(btnDirections)
-        rowMain.addView(btn("Tạo chuyến đi", 2f) { computeRoute() })
+        rowMain.addView(btn("Tạo chuyến đi", 1f) { computeRoute() })
         rowMain.addView(btn("Tất cả", 1f) { showAll() })
         rowMain.addView(btn("Bàn phím", 1f) { veBanPhim() }.apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(46, 160, 67))
             setTextColor(Color.WHITE)
         })
-        // 4 nút chung một hàng: mỗi nhãn một dòng, chữ tự thu nhỏ khi thiếu chỗ, các nút thẳng nhau
+        // 4 nút chung một hàng, mỗi nhãn một dòng, các nút thẳng nhau
         rowMain.isBaselineAligned = false
         for (i in 0 until rowMain.childCount) (rowMain.getChildAt(i) as? Button)?.let {
             it.maxLines = 1
-            it.setPadding(dp(4), it.paddingTop, dp(4), it.paddingBottom)
-            it.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            it.minWidth = 0
+            it.minimumWidth = 0
+            it.setPadding(dp(6), it.paddingTop, dp(6), it.paddingBottom)
+            (it.layoutParams as LinearLayout.LayoutParams).width = ViewGroup.LayoutParams.WRAP_CONTENT
         }
         bottom.addView(rowMain)
 
