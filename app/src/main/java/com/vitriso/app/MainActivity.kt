@@ -185,6 +185,8 @@ class MainActivity : AppCompatActivity() {
     private var lastDrawn: Location? = null
     /** Điểm GPS mới nhất từ bộ theo dõi (kể cả điểm sai số lớn) để dự phòng khi lưu vị trí. */
     private var rawFix: Location? = null
+    /** Mốc (elapsedRealtimeNanos) lúc tắt vị trí ảo; điểm GPS cũ hơn mốc này là điểm giả, bỏ qua. */
+    private var viTriAoTatLuc = 0L
     private var preciseCancelled = false
     private val watch by lazy { LocationWatch(this) { loc -> onWatchFix(loc) } }
     private var captureFor: String? = null
@@ -600,6 +602,7 @@ class MainActivity : AppCompatActivity() {
         etPhone.setText(phone)
         map.post {
             db.getPlace(phone)?.let { showPlace(it); return@post }
+            tatViTriAo()
             withPermission { ok ->
                 if (ok) askNameAndSave(phone, recentFix(15_000L) ?: Location(""))
                 else toast("Cần quyền vị trí để lưu")
@@ -1441,11 +1444,22 @@ class MainActivity : AppCompatActivity() {
         return best
     }
 
+    /** Lưu vị trí số: tắt vị trí ảo nếu đang bật (không tự bật lại) để lấy vị trí thật, bỏ điểm giả đã ghi. */
+    private fun tatViTriAo() {
+        if (!VitriAoService.active) return
+        stopService(Intent(this, VitriAoService::class.java))
+        viTriAoTatLuc = SystemClock.elapsedRealtimeNanos()
+        rawFix = null
+        curLoc = null
+        toast("Đã tắt vị trí ảo để lưu vị trí thật")
+    }
+
     /** Điểm vị trí mới nhất còn trong [maxAgeMs] (từ bộ theo dõi hoặc hệ thống), hoặc null. */
     private fun recentFix(maxAgeMs: Long): Location? {
         val now = SystemClock.elapsedRealtimeNanos()
         val cands = listOfNotNull(rawFix, curLoc, if (hasPerm()) lastKnown() else null)
         return cands
+            .filter { viTriAoTatLuc == 0L || it.elapsedRealtimeNanos >= viTriAoTatLuc }
             .filter { (now - it.elapsedRealtimeNanos) / 1_000_000L <= maxAgeMs }
             .minByOrNull { if (it.hasAccuracy()) it.accuracy else 9999f }
     }
@@ -1646,6 +1660,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startSaveFlow(phone: String, retry: Boolean = true) {
+        tatViTriAo()
         getPreciseLocation { loc ->
             if (loc == null) {
                 if (preciseCancelled) return@getPreciseLocation
@@ -2439,6 +2454,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun askNameAndSave(phone: String, loc: Location, prefillName: String = "", keepFile: Boolean = false) {
+        tatViTriAo()
         saveDlgPhone = phone
         saveDlgLat = loc.latitude
         saveDlgLng = loc.longitude
