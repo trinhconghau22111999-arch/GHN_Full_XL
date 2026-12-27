@@ -1046,6 +1046,21 @@ class MainActivity : AppCompatActivity() {
         }
         bottom.addView(rowMain)
 
+        // Khi chưa có điểm được chọn (bảng dưới chỉ có bốn nút) thì nâng chiều cao bốn nút cho to hơn
+        val capNhatHangNut = {
+            val cao = if (rowPlace.visibility == View.VISIBLE) ViewGroup.LayoutParams.WRAP_CONTENT else dp(64)
+            for (i in 0 until rowMain.childCount) {
+                val b = rowMain.getChildAt(i) as? Button ?: continue
+                val lp = b.layoutParams as LinearLayout.LayoutParams
+                if (lp.height != cao) {
+                    lp.height = cao
+                    b.layoutParams = lp
+                }
+            }
+        }
+        rowPlace.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> capNhatHangNut() }
+        capNhatHangNut()
+
         // Dưới cùng: chỉ hiện khi app chưa là ứng dụng gọi mặc định
         btnMacDinh = btn("📞 Đặt làm ứng dụng gọi mặc định", 1f) { datMacDinh() }
         btnMacDinh.layoutParams = LinearLayout.LayoutParams(
