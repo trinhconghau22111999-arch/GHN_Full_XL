@@ -75,6 +75,8 @@ class VitriAoActivity : AppCompatActivity() {
             foreground = getDrawable(com.example.goidien.R.drawable.ic_vi_tri) // biểu tượng tâm ngắm
             foregroundGravity = Gravity.CENTER
             contentDescription = "Về vị trí đang đặt"
+            // Nền đặc (không dùng nền mặc định có viền inset) để cao đúng bằng nút bật/tắt
+            setBackgroundColor(0xFFD6D6D6.toInt())
             setPadding(0, 0, 0, 0)
             minWidth = 0
             minHeight = 0
