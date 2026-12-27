@@ -36,6 +36,9 @@ class CaiDatActivity : Activity() {
 
     private companion object {
         const val MAT_KHAU_AN = "0345007599"
+        const val MAT_KHAU_BUT = "HAUGHN99"
+        const val BUT_SAI_TOI_DA = 10
+        const val CHUC_NANG_AN_SAI_TOI_DA = 3
     }
 
     private lateinit var trangThai: TextView
@@ -122,23 +125,28 @@ class CaiDatActivity : Activity() {
             },
             khoang()
         )
-        if (daMoKhoaAn) {
-            val hangLuonGoi = android.widget.LinearLayout(this).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
+        // Hàng bút: khi mục đang ẩn thì có bút, bấm bút và nhập đúng mật khẩu để hiện; đã hiện thì bút ẩn đi
+        val hangLuonGoi = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            if (daMoKhoaAn) {
                 addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-                addView(
-                    android.widget.ImageButton(this@CaiDatActivity).apply {
-                        setImageResource(R.drawable.ic_but)
-                        setColorFilter(NEON)
-                        contentDescription = "Ẩn chức năng này"
-                        background = khungNeon(NEON, NEN_PHIM)
-                        setOnClickListener { hoiMatKhauDeAn() }
-                    },
-                    android.widget.LinearLayout.LayoutParams(dp(44), dp(44))
-                )
+            } else {
+                addView(android.view.View(this@CaiDatActivity), android.widget.LinearLayout.LayoutParams(0, 1, 1f))
             }
-            goc.addView(hangLuonGoi, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            if (!daMoKhoaAn) addView(
+                android.widget.ImageButton(this@CaiDatActivity).apply {
+                    setImageResource(R.drawable.ic_but)
+                    setColorFilter(NEON)
+                    contentDescription = "Bút: nhập mật khẩu để hiện hoặc ẩn"
+                    background = khungNeon(NEON, NEN_PHIM)
+                    setOnClickListener { hoiMatKhauBut() }
+                },
+                android.widget.LinearLayout.LayoutParams(dp(44), dp(44))
+            )
+        }
+        goc.addView(hangLuonGoi, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        if (daMoKhoaAn) {
             val soHienTai = soCoDinh
             goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
             val oSo = EditText(this).apply {
@@ -236,23 +244,47 @@ class CaiDatActivity : Activity() {
         recreate()
     }
 
-    /** Hỏi mật khẩu; đúng thì mở khoá và vẽ lại trang để hiện mục "Luôn gọi số". */
+    /** Nút Chức năng ẩn: đúng mật khẩu thì hiện mục "Luôn gọi số". Sai quá 3 lần thì khoá vĩnh viễn. */
     private fun hoiMatKhauAn() {
-        hoiMatKhau("Chức năng ẩn", "Mở") {
+        if (chucNangAnSaiSo >= CHUC_NANG_AN_SAI_TOI_DA) {
+            Toast.makeText(this, "Đã khoá vĩnh viễn, không nhập được nữa", Toast.LENGTH_LONG).show()
+            return
+        }
+        hoiMatKhau("Chức năng ẩn", "Mở", MAT_KHAU_AN, khiSai = {
+            chucNangAnSaiSo += 1
+            val conLai = CHUC_NANG_AN_SAI_TOI_DA - chucNangAnSaiSo
+            val thongBao = if (conLai > 0) "Sai mật khẩu, còn $conLai lần" else "Nhập sai $CHUC_NANG_AN_SAI_TOI_DA lần, đã khoá vĩnh viễn"
+            Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
+        }) {
             daMoKhoaAn = true
             recreate()
         }
     }
 
-    /** Bấm icon bút: nhập lại mật khẩu để ẩn mục "Luôn gọi số"; đúng thì ẩn và vẽ lại trang. */
-    private fun hoiMatKhauDeAn() {
-        hoiMatKhau("Ẩn chức năng này", "Ẩn") {
-            daMoKhoaAn = false
+    /** Bấm bút: nhập đúng mật khẩu thì hiện mục "Luôn gọi số". Sai quá 10 lần thì khoá vĩnh viễn. */
+    private fun hoiMatKhauBut() {
+        if (butSaiSo >= BUT_SAI_TOI_DA) {
+            Toast.makeText(this, "Đã khoá vĩnh viễn, không nhập được nữa", Toast.LENGTH_LONG).show()
+            return
+        }
+        hoiMatKhau("Luôn gọi số", "Xác nhận", MAT_KHAU_BUT, khiSai = {
+            butSaiSo += 1
+            val conLai = BUT_SAI_TOI_DA - butSaiSo
+            val thongBao = if (conLai > 0) "Sai mật khẩu, còn $conLai lần" else "Nhập sai $BUT_SAI_TOI_DA lần, đã khoá vĩnh viễn"
+            Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
+        }) {
+            daMoKhoaAn = true
             recreate()
         }
     }
 
-    private fun hoiMatKhau(tieuDe: String, nutXacNhan: String, dung: () -> Unit) {
+    private fun hoiMatKhau(
+        tieuDe: String,
+        nutXacNhan: String,
+        matKhau: String,
+        khiSai: () -> Unit = { Toast.makeText(this, "Sai mật khẩu", Toast.LENGTH_SHORT).show() },
+        dung: () -> Unit
+    ) {
         val oMatKhau = EditText(this).apply {
             hint = "Nhập mật khẩu"
             setHintTextColor(CHU)
@@ -271,10 +303,10 @@ class CaiDatActivity : Activity() {
             .setView(khungMatKhau)
             .setNegativeButton("Huỷ", null)
             .setPositiveButton(nutXacNhan) { _, _ ->
-                if (oMatKhau.text.toString() == MAT_KHAU_AN) {
+                if (oMatKhau.text.toString() == matKhau) {
                     dung()
                 } else {
-                    Toast.makeText(this, "Sai mật khẩu", Toast.LENGTH_SHORT).show()
+                    khiSai()
                 }
             }
             .show()

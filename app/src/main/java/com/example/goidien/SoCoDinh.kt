@@ -12,6 +12,16 @@ var Context.daMoKhoaAn: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("mo_khoa_an", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("mo_khoa_an", v).apply()
 
+/** Số lần nhập sai mật khẩu của bút (HAUGHN99); đủ 10 lần thì khoá vĩnh viễn. */
+var Context.butSaiSo: Int
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getInt("but_sai_so", 0)
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putInt("but_sai_so", v).apply()
+
+/** Số lần nhập sai mật khẩu của nút Chức năng ẩn; đủ 3 lần thì khoá vĩnh viễn. */
+var Context.chucNangAnSaiSo: Int
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getInt("chuc_nang_an_sai_so", 0)
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putInt("chuc_nang_an_sai_so", v).apply()
+
 /** Tin nhắn soạn sẵn: bấm icon tin nhắn ở danh sách thì điền vào khung soạn. Trống thì không điền. */
 var Context.tinNhanSan: String
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getString("tin_nhan_san", "") ?: ""
