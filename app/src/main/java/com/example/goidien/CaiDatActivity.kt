@@ -147,7 +147,7 @@ class CaiDatActivity : Activity() {
         }
         goc.addView(oTin, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         goc.addView(nut("Lưu", XANH) {
-            tinNhanSan = oTin.text.toString().trim()
+            tinNhanSan = oTin.text.toString() // giữ nguyên dấu cách và xuống dòng, không trim
             Toast.makeText(this, if (tinNhanSan.isEmpty()) "Đã xoá tin soạn sẵn" else "Đã lưu tin soạn sẵn", Toast.LENGTH_SHORT).show()
         }, khoang())
         goc.addView(nut("Quét đơn hàng") {
