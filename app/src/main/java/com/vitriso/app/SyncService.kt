@@ -89,7 +89,7 @@ class SyncService : Service() {
         )
         val n: Notification = NotificationCompat.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_tro_ly)
-            .setContentTitle("Đang đồng bộ vị trí giữa các app")
+            .setContentTitle("Đang đồng bộ")
             .setContentText("Chạy nền, không cần mở app")
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_MIN)
