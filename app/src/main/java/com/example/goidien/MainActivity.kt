@@ -281,6 +281,7 @@ class MainActivity : Activity() {
             setTextColor(if (mauDaChon == 0) Color.rgb(0, 172, 193) else NEON)
             textSize = 32f
             contentDescription = "Lưu vị trí cho số này"
+            translationY = -dp(5).toFloat() // nâng dấu + ngang tầm với số và nút x
             visibility = View.GONE
         }
         dongSo.addView(nutLuuViTri, FrameLayout.LayoutParams(dp(56), dp(52), Gravity.START or Gravity.CENTER_VERTICAL))
