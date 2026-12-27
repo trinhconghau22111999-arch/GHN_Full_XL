@@ -114,6 +114,8 @@ class MainActivity : Activity() {
     private lateinit var vungKhongCo: android.widget.LinearLayout // số đang gõ chưa có trong danh bạ
     private lateinit var boTraCuu: TraCuuAdapter
     private lateinit var hangTieuDe: android.widget.LinearLayout
+    private lateinit var nutLogChanSo: Button
+    private lateinit var nutLog14s: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         apGiaoDien()
@@ -142,10 +144,14 @@ class MainActivity : Activity() {
             background = khungNeon(NEON, NEN_PHIM)
             setOnClickListener { startActivity(Intent(this@MainActivity, CaiDatActivity::class.java)) }
         }
+        nutLogChanSo = nutLogAo("0s") { bamLogAo(2) }
+        nutLog14s = nutLogAo("14s") { bamLogAo(3) }
         hangTieuDe = hang()
         goc.addView(hangTieuDe.apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(tieuDe, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            addView(nutLogChanSo, android.widget.LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginEnd = dp(6) })
+            addView(nutLog14s, android.widget.LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginEnd = dp(6) })
             addView(nutTim, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
             addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         }, -1, -2)
@@ -381,8 +387,46 @@ class MainActivity : Activity() {
         contentResolver.unregisterContentObserver(quanSatNhatKy)
     }
 
+    /** Nút Log ảo ở trang Gần đây (hiện khi bật trong Cài đặt): 0s = Chặn số, 14s = 14s. */
+    private fun nutLogAo(chuNut: String, bam: () -> Unit) = Button(this).apply {
+        text = chuNut
+        textSize = 14f
+        isAllCaps = false
+        setPadding(0, 0, 0, 0)
+        minWidth = 0
+        minHeight = 0
+        setOnClickListener { bam() }
+    }
+
+    /** Bật/tắt đúng chế độ; chế độ kia và « Gọi 3 cuộc » tự tắt, giống cách cài đặt trước đây. */
+    private fun bamLogAo(loai: Int) {
+        if (loai == 2) {
+            goiBaCuoc2 = !goiBaCuoc2
+            if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
+        } else {
+            goiBaCuoc3 = !goiBaCuoc3
+            if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
+        }
+        capNhatNutLogAo()
+    }
+
+    private fun capNhatNutLogAo() {
+        if (!::nutLogChanSo.isInitialized) return
+        val hien = if (hienLogAo) View.VISIBLE else View.GONE
+        nutLogChanSo.visibility = hien
+        nutLog14s.visibility = hien
+        datKieuNutLog(nutLogChanSo, goiBaCuoc2)
+        datKieuNutLog(nutLog14s, goiBaCuoc3)
+    }
+
+    private fun datKieuNutLog(b: Button, bat: Boolean) {
+        b.background = if (bat) android.graphics.drawable.ColorDrawable(NEON) else khungNeon(NEON, NEN_PHIM)
+        b.setTextColor(if (bat) Color.BLACK else NEON)
+    }
+
     override fun onResume() {
         super.onResume()
+        capNhatNutLogAo()
         if (daDungMa != maGiaoDien()) {
             window.decorView.post { recreate() } // vừa đổi nền hoặc màu trong Cài đặt; đợi quay về xong mới vẽ lại
             return
