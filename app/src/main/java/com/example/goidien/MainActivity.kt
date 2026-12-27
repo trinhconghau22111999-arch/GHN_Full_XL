@@ -45,7 +45,7 @@ import androidx.viewpager.widget.ViewPager
 
 class MainActivity : Activity() {
 
-    // Vuốt ngón tay từ trái sang phải để mở Trợ lý GHN (nằm bên trái trang Gần đây)
+    // Vuốt ngón tay từ trái sang phải để mở Trợ lý GHN (bản đồ trượt vào từ bên phải)
     private val nhanVuot by lazy {
         GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         val so = if (::edtSo.isInitialized) edtSo.text.toString().trim() else ""
         if (so.isNotEmpty()) y.putExtra(TroLyGhnActivity.DIEN_SO, so)
         startActivity(y)
-        overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
+        overridePendingTransition(android.R.anim.slide_in_right, android.R.anim.slide_out_left) // bản đồ vào từ bên phải
     }
 
     private companion object {

@@ -583,11 +583,11 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    // Bản đồ nằm bên trái trang gọi: đóng lại thì trượt về bên trái
+    // Bản đồ mở từ bên phải: đóng lại thì trượt ra bên phải
     override fun finish() {
         super.finish()
         @Suppress("DEPRECATION")
-        overridePendingTransition(com.example.goidien.R.anim.vao_tu_phai, com.example.goidien.R.anim.ra_ben_trai)
+        overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
     }
 
     override fun onDestroy() {
@@ -779,14 +779,14 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** Về trang bàn phím gọi điện; bản đồ trượt ra bên trái. */
+    /** Về trang bàn phím gọi điện; bản đồ trượt ra bên phải. */
     private fun veBanPhim() {
         startActivity(
             Intent(this, com.example.goidien.MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
         @Suppress("DEPRECATION")
-        overridePendingTransition(com.example.goidien.R.anim.vao_tu_phai, com.example.goidien.R.anim.ra_ben_trai)
+        overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
     }
 
     private fun topBtnLp() =
