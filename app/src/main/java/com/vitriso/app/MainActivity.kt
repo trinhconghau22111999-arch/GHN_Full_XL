@@ -1044,9 +1044,9 @@ class MainActivity : AppCompatActivity() {
 
         // Nút về vị trí hiện tại: góc trên bên phải; ô độ phóng ở góc trái
         btnViTri = Button(this)
-        btnViTri.text = "📍 Vị trí"
-        btnViTri.textSize = 13f
-        btnViTri.isAllCaps = false
+        btnViTri.foreground = getDrawable(com.example.goidien.R.drawable.ic_vi_tri) // biểu tượng tâm ngắm
+        btnViTri.foregroundGravity = Gravity.CENTER
+        btnViTri.contentDescription = "Vị trí hiện tại"
         btnViTri.setPadding(0, 0, 0, 0)
         btnViTri.minWidth = 0
         btnViTri.minHeight = 0
