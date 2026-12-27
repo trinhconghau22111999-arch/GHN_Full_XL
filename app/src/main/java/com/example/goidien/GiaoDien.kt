@@ -18,7 +18,9 @@ val CAC_MAU = listOf(
     MauChon("Tím", Color.rgb(199, 125, 255), Color.rgb(123, 31, 162), R.style.MauTim),
     MauChon("Nâu", Color.rgb(188, 140, 110), Color.rgb(121, 85, 72), R.style.MauNau),
     // Trên nền đen thì chữ đen không thấy được, nên dùng xám nhạt
-    MauChon("Đen", Color.rgb(200, 200, 200), Color.BLACK, R.style.MauDen, Color.rgb(75, 75, 75))
+    MauChon("Đen", Color.rgb(200, 200, 200), Color.BLACK, R.style.MauDen, Color.rgb(75, 75, 75)),
+    // Giao diện giống màu Đen, nhưng nút gọi giữ màu xanh lá như bản mặc định
+    MauChon("Xanh đen", Color.rgb(200, 200, 200), Color.BLACK, R.style.MauDen, Color.rgb(0, 184, 212))
 )
 
 private fun Context.luu() = getSharedPreferences("giao_dien", Context.MODE_PRIVATE)
