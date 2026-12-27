@@ -225,6 +225,20 @@ class MainActivity : AppCompatActivity() {
         btnFullMap.text = if (fullMap) "Thu nhỏ" else "⛶ Toàn màn hình"
         fitMapAbovePanel()
         placeFullMapButton()
+        placeTopButtons()
+    }
+
+    /** Ô độ phóng và nút vị trí nằm sát mép trên của phần bản đồ nhìn thấy (ngay dưới thanh tìm số). */
+    private fun placeTopButtons() {
+        if (!::btnZoom.isInitialized || !::btnViTri.isInitialized) return
+        val tren = (if (fullMap) 0 else topPanel.height) + dp(4)
+        for (nut in listOf(btnZoom, btnViTri)) {
+            val lp = nut.layoutParams as? FrameLayout.LayoutParams ?: continue
+            if (lp.topMargin != tren) {
+                lp.topMargin = tren
+                nut.layoutParams = lp
+            }
+        }
     }
 
     /** Đặt nút Toàn màn hình sát góc phải dưới của phần bản đồ nhìn thấy. */
@@ -853,6 +867,8 @@ class MainActivity : AppCompatActivity() {
                 Gravity.TOP
             )
         )
+
+        top.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.post { placeTopButtons() } }
 
         // Bảng thông tin phía dưới
         val bottom = LinearLayout(this)
