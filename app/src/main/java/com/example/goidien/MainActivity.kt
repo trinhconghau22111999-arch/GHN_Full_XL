@@ -117,6 +117,7 @@ class MainActivity : Activity() {
     private lateinit var hangTieuDe: android.widget.LinearLayout
     private lateinit var nutLogChanSo: Button
     private lateinit var nutLog14s: Button
+    private lateinit var anKhiTraCuu: List<View> // tiêu đề, kính lúp, bánh răng: ẩn khi đang nhập số
 
     override fun onCreate(savedInstanceState: Bundle?) {
         apGiaoDien()
@@ -150,12 +151,22 @@ class MainActivity : Activity() {
         hangTieuDe = hang()
         goc.addView(hangTieuDe.apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(tieuDe, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            // Ô trái: "Gần đây", hoặc "Tất cả liên hệ" khi đang nhập số
+            tieuDeTraCuu = chu("Tất cả liên hệ", 15f).apply {
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                setTextColor(Color.GRAY)
+                visibility = View.GONE
+            }
+            addView(FrameLayout(this@MainActivity).apply {
+                addView(tieuDe, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+                addView(tieuDeTraCuu, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+            }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
             addView(nutLogChanSo, android.widget.LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginEnd = dp(6) })
             addView(nutLog14s, android.widget.LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginEnd = dp(6) })
             addView(nutTim, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
             addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         }, -1, -2)
+        anKhiTraCuu = listOf(tieuDe, nutTim, banhRang)
 
         vungLichSu = cot()
         oTimSo = EditText(this).apply {
@@ -212,10 +223,6 @@ class MainActivity : Activity() {
             }
             setOnItemLongClickListener { _, _, i, _ -> chepSo(boTraCuu.getItem(i).so); true }
         }
-        tieuDeTraCuu = chu("Tất cả liên hệ", 15f).apply {
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            setTextColor(Color.GRAY)
-        }
         // Số đang gõ chưa có trong danh bạ: hiện các thao tác như app Điện thoại bình thường
         vungKhongCo = cot().apply {
             visibility = View.GONE
@@ -246,7 +253,6 @@ class MainActivity : Activity() {
         }
         vungTraCuu = cot().apply {
             visibility = View.GONE
-            addView(tieuDeTraCuu, -1, -2)
             addView(dsTraCuu, -1, -2)
             addView(nutTimViTri, android.widget.LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(12) })
             addView(vungKhongCo, -1, -2)
@@ -557,12 +563,14 @@ class MainActivity : Activity() {
         nutTimViTri.visibility = if (soViTri != null && !chuaLuu) View.VISIBLE else View.GONE
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
-        hangTieuDe.visibility = vungLichSu.visibility // kết quả tra cứu nằm sát trên cùng
+        // Đang nhập số vẫn giữ 0s, 14s đúng chỗ (INVISIBLE giữ chỗ); tắt Log ảo thì GONE cho gọn
+        val kieuAn = if (!dangNhap) View.VISIBLE else if (hienLogAo) View.INVISIBLE else View.GONE
+        anKhiTraCuu.forEach { it.visibility = kieuAn }
         vungTraCuu.visibility = if (dangNhap) View.VISIBLE else View.GONE
         val kq = if (dangNhap) danhBa.timTheoSo(so) else emptyList()
         boTraCuu.dat(kq, so)
         val coKhop = kq.isNotEmpty()
-        tieuDeTraCuu.visibility = if (coKhop) View.VISIBLE else View.INVISIBLE
+        tieuDeTraCuu.visibility = if (!dangNhap) View.GONE else if (coKhop) View.VISIBLE else View.INVISIBLE
         dsTraCuu.visibility = if (coKhop) View.VISIBLE else View.GONE
         vungKhongCo.visibility = if (dangNhap && !coKhop && danhBa.daTai) View.VISIBLE else View.GONE
     }
