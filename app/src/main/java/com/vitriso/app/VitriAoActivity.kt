@@ -39,7 +39,7 @@ class VitriAoActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Configuration.getInstance().userAgentValue =
-            "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_full)"
+            "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_Full_XL)"
 
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         val luuLat = prefs.getString("lat", null)?.toDoubleOrNull()

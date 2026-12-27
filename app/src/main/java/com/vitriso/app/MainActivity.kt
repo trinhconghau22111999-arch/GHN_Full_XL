@@ -500,7 +500,7 @@ class MainActivity : AppCompatActivity() {
         }
         val cfg = Configuration.getInstance()
         // Tên nhận diện riêng theo quy định của OSM (tên com.example.* dễ bị chặn)
-        cfg.userAgentValue = "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_full)"
+        cfg.userAgentValue = "TroLyGHN/1.0 (+https://github.com/trinhconghau22111999-arch/GHN_Full_XL)"
         // Cache bản đồ đã xem lưu ở filesDir (không bị Android tự dọn khi đầy bộ nhớ / không mất khi "Xóa bộ nhớ đệm")
         val base = File(filesDir, "osmdroid")
         migrateTileCache(File(cacheDir, "osmdroid"), base)
@@ -2166,7 +2166,7 @@ class MainActivity : AppCompatActivity() {
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(20), dp(8), dp(20), dp(8))
         val hint = TextView(this)
-        hint.text = if (sync.isMain) "Máy chính: Mã đồng bộ cố định, các máy phụ (vitridonhang2, cùng Wi-Fi) tự gửi vị trí sang đây, chạy nền; xóa ở máy nào chỉ xóa ở máy đó." else "Máy phụ: Mã đồng bộ cố định, vị trí lưu ở đây tự gửi sang máy chính (cùng Wi-Fi), chạy nền, không cần mở app."
+        hint.text = if (sync.isMain) "Máy chính: Mã đồng bộ cố định, các máy phụ (GHN_full, vitridonhang2, cùng Wi-Fi) tự gửi vị trí sang đây, chạy nền; xóa ở máy nào chỉ xóa ở máy đó." else "Máy phụ: Mã đồng bộ cố định, vị trí lưu ở đây tự gửi sang máy chính (cùng Wi-Fi), chạy nền, không cần mở app."
         hint.textSize = 12f
         hint.setTextColor(Color.GRAY)
         box.addView(hint)

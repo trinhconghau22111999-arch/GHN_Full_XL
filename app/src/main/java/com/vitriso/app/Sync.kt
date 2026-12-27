@@ -69,8 +69,8 @@ class Sync(private val ctx: Context, private val db: Db) {
     private val main = Handler(Looper.getMainLooper())
     private val lock = Any()
 
-    /** vitridonhang (com.vitriso.app) là máy CHÍNH, nối được nhiều máy phụ; vitridonhang2 là máy PHỤ, chỉ nối với máy chính. */
-    private val role: String = if (ctx.packageName == "com.vitriso.app") "main" else "sub"
+    /** GHN_Full_XL luôn là máy CHÍNH: nhận vị trí từ các máy phụ. */
+    private val role: String = "main"
     val isMain: Boolean get() = role == "main"
     private val photosDir = File(ctx.filesDir, "photos").also { it.mkdirs() }
 
