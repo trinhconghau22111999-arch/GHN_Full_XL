@@ -228,6 +228,7 @@ class MainActivity : AppCompatActivity() {
         btnFullMap.text = if (fullMap) "Thu nhỏ" else "⛶ Toàn màn hình"
         fitMapAbovePanel()
         placeFullMapButton()
+        placeLocateButton()
         placeTopButtons()
     }
 
@@ -245,7 +246,7 @@ class MainActivity : AppCompatActivity() {
     private fun placeTopButtons() {
         if (!::btnZoom.isInitialized || !::btnViTri.isInitialized || !::btnVtAo.isInitialized) return
         val tren = (if (fullMap) 0 else topPanel.height) + dp(4)
-        for (nut in listOf(btnZoom, btnViTri, btnVtAo)) {
+        for (nut in listOf(btnZoom, btnVtAo)) {
             val lp = nut.layoutParams as? FrameLayout.LayoutParams ?: continue
             if (lp.topMargin != tren) {
                 lp.topMargin = tren
@@ -264,8 +265,21 @@ class MainActivity : AppCompatActivity() {
             lp.rightMargin = 0
             lp.leftMargin = 0
             lp.topMargin = 0
-            lp.gravity = Gravity.BOTTOM or Gravity.END
+            lp.gravity = Gravity.BOTTOM or Gravity.START
             btnFullMap.layoutParams = lp
+        }
+    }
+
+    /** Đặt nút Vị trí hiện tại ở góc phải dưới (chỗ cũ của nút Toàn màn hình), ngay trên bảng thông tin. */
+    private fun placeLocateButton() {
+        if (!::btnViTri.isInitialized || !::bottomPanel.isInitialized) return
+        val lp = btnViTri.layoutParams as? FrameLayout.LayoutParams ?: return
+        val bottom = if (fullMap || bottomPanel.visibility != View.VISIBLE) 0 else bottomPanel.height
+        if (lp.bottomMargin != bottom || lp.rightMargin != 0 || lp.gravity != (Gravity.BOTTOM or Gravity.END)) {
+            lp.bottomMargin = bottom
+            lp.rightMargin = 0
+            lp.gravity = Gravity.BOTTOM or Gravity.END
+            btnViTri.layoutParams = lp
         }
     }
 
@@ -1062,17 +1076,18 @@ class MainActivity : AppCompatActivity() {
             btnFullMap,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.END
+                Gravity.BOTTOM or Gravity.START
             ).also {
                 it.bottomMargin = 0
                 it.rightMargin = 0
             }
         )
-        // Nút nằm sát góc phải dưới của bản đồ (ngay trên bảng thông tin; khi ẩn bảng thì sát mép dưới)
+        // Nút nằm sát góc trái dưới của bản đồ (ngay trên bảng thông tin; khi ẩn bảng thì sát mép dưới)
         bottom.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeFullMapButton() }
+        bottom.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeLocateButton() }
         btnFullMap.post { placeFullMapButton() }
 
-        // Nút về vị trí hiện tại: góc trên bên phải; ô độ phóng ở góc trái
+        // Nút về vị trí hiện tại: góc phải dưới (chỗ cũ của Toàn màn hình); ô độ phóng ở góc trái hàng trên
         btnViTri = Button(this)
         btnViTri.foreground = getDrawable(com.example.goidien.R.drawable.ic_vi_tri) // biểu tượng tâm ngắm
         btnViTri.foregroundGravity = Gravity.CENTER
@@ -1084,11 +1099,12 @@ class MainActivity : AppCompatActivity() {
         btnViTri.setOnClickListener { veViTriHienTai() }
         root.addView(
             btnViTri,
-            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.END).also {
-                it.topMargin = dp(90)
-                it.rightMargin = dp(10)
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.BOTTOM or Gravity.END).also {
+                it.bottomMargin = 0
+                it.rightMargin = 0
             }
         )
+        btnViTri.post { placeLocateButton() }
 
         // Ô hiện độ phóng (vd 2,5x). Bấm vào để nhập hoặc chọn mức phóng cố định.
         btnZoom = Button(this)
@@ -1128,8 +1144,9 @@ class MainActivity : AppCompatActivity() {
         btnVtAo.setOnClickListener { moViTriAo() }
         root.addView(
             btnVtAo,
-            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.CENTER_HORIZONTAL).also {
+            FrameLayout.LayoutParams(dp(76), dp(52), Gravity.TOP or Gravity.END).also {
                 it.topMargin = dp(90)
+                it.rightMargin = dp(10)
             }
         )
 
