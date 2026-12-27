@@ -28,7 +28,7 @@ import java.io.File
 
 /** Ghi chú bằng giọng nói cho từng số (vd: đọc lại địa chỉ nhà); mỗi số giữ được nhiều bản. */
 var Context.batGhiChu: Boolean
-    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ghi_chu", true)
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ghi_chu", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("bat_ghi_chu", v).apply()
 
 fun khoaGhiChu(so: String): String {

@@ -12,9 +12,9 @@ var Context.daMoKhoaAn: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("mo_khoa_an", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("mo_khoa_an", v).apply()
 
-/** Hiện nút nhắn tin trong các danh sách; mặc định bật (như trước). */
+/** Hiện nút nhắn tin trong các danh sách; mặc định tắt. */
 var Context.tinNhanNhanh: Boolean
-    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("tin_nhan_nhanh", true)
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("tin_nhan_nhanh", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("tin_nhan_nhanh", v).apply()
 
 /** Số lần nhập sai mật khẩu của bút (HAUGHN99); đủ 10 lần thì khoá vĩnh viễn. */
@@ -37,7 +37,7 @@ var Context.hienLogAo: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("hien_log_ao", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("hien_log_ao", v).apply()
 
-/** Bật/tắt trang bản đồ (Trợ lý GHN); mặc định bật. */
+/** Bật/tắt trang bản đồ (Trợ lý GHN); mặc định tắt. */
 var Context.batBanDo: Boolean
-    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ban_do", true)
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("bat_ban_do", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("bat_ban_do", v).apply()
