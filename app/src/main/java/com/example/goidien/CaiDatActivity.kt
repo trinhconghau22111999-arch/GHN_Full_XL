@@ -72,7 +72,14 @@ class CaiDatActivity : Activity() {
         apGiaoDien()
         super.onCreate(savedInstanceState)
         val goc = cot().apply { setPadding(dp(16), dp(8), dp(16), dp(24)) } // bớt khoảng trắng thừa phía trên
-        goc.addView(chu("Cài đặt", 26f).apply { kieuTieuDe() }, -1, -2)
+        goc.addView(chu("Cài đặt", 26f).apply {
+            kieuTieuDe()
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setStroke(dp(2), android.graphics.Color.BLACK)
+                cornerRadius = dp(8).toFloat()
+            }
+        }, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
         goc.addView(chu("Phiên bản đang dùng: $banDangDung", 18f), -1, -2)
         trangThai = chu("", 15f).apply { setTextColor(NEON) }
         goc.addView(trangThai, -1, -2)
